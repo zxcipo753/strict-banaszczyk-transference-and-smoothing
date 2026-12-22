@@ -4,41 +4,47 @@
 
 This repository contains the LaTeX source (`main.tex`), compiled manuscript (`main.pdf`), and standalone exact rational interval + high-precision verification script (`verify.py`) for the paper *"Transference and Gaussian Smoothing Strictly Below $1/\pi^2$ and $1/\pi$"*.
 
-## Main Results (`v2.0.0`)
+## Main Results (`v3.0.0`)
 
-Let $L, D \subset \mathbb{R}^n$ be full-rank Euclidean lattices with dual $L^*$, successive minima $\lambda_j(L)$, covering radius $\mu(L)$, $k$-dimensional determinant minimum $\lambda_k^{\det}(L)$, lattice kissing number $\tau_{\mathrm{lat}}(n)$, all-radii point-count base $G_n$, and discrete Gaussian smoothing parameter $\eta_\delta(L)$. Every decimal bound below is outward-rounded and certified in exact rational interval arithmetic (`fractions.Fraction` on a $2^{-160}$ grid) by `verify.py`:
+Let $L, L' \subset \mathbb{R}^n$ be full-rank Euclidean lattices with dual $L^*$, successive minima $\lambda_j(L)$, covering radius $\mu(L)$, minimal rank-$k$ sublattice covolume $d_k(L)$, Hermite constant $\gamma_n$, Rankin invariants $\gamma_{n,k}$, lattice kissing number $\tau_{\mathrm{lat}}(n)$, ball counts $N_{L'}(t), N_{L'+z}^{\mathrm{all}}(t)$, and discrete Gaussian smoothing parameter $\eta_\delta(L)$. Put $T_n^{\mathrm{full}} = \sup_L \frac{1}{n}\max\{\mu(L)\lambda_1(L^*), \max_{1\le j\le n}\lambda_j(L)\lambda_{n-j+1}(L^*)\}$.
 
-| Lattice invariant | Asymptotic ($\limsup_{n\to\infty}$) | Effective finite-rank bound |
+| Lattice invariant | Bound from $n \ge 2\times 10^7$ (Row 1) | Bound from $n \ge 3\times 10^9$ (Row 7) |
 | :--- | :--- | :--- |
-| Universal theta-tail gap $q(D)$ | $\le \frac{2}{\pi} - 1.560\times 10^{-10}$ | Same, $\forall n \ge 10^{31}$ |
-| Hermite constant $\gamma_n / n$ | $\le \frac{1}{\pi^2} - 2.482\times 10^{-11}$ | Same, $\forall n \ge 10^{31}$ |
-| Rankin invariants $\gamma_{n,k}^{1/k} / n$ (fixed $k$) | $\le \frac{1}{\pi^2} - 2.482\times 10^{-11}$ | Same, $\forall n \ge 10^{31} + k - 1$ (+ proportional-$k$ drop) |
-| Lattice kissing $\tau_{\mathrm{lat}}(n)^{1/n}$ & count $G_n$ | $\le \sqrt{2e/\pi}\,(1 - 1.225\times 10^{-10})$ | Same, $\forall n \ge 10^{31}$ |
-| Shifted all-radii count $\sup_{c,t\ge 1} N_{D+c}(t)^{1/n}/t$ | $\le \sqrt{2e/\pi}\,(1 - 1.225\times 10^{-10})$ | $\le \sqrt{2e/\pi}\,(1 - 7.874\times 10^{-11})$, $\forall n \ge 10^{32}$ |
-| Fixed-/subexp-error smoothing $\eta_\delta(L)\lambda_1(L^*)/\sqrt n$ | $\le \frac{1}{\pi} - 3.900\times 10^{-11}$ | Same, $\forall n \ge 10^{31}$, $\delta \ge e^{-2\times 10^{-21}n}$ |
-| All-regimes exponential smoothing ($\delta = e^{-\gamma n}$) | $\le L_{\mathrm{strict}}(\gamma) < L(\gamma)$ ($\forall \gamma \ge 0$) | Same, $\forall n \ge 10^{31}$ (at $2^{-n}$: saving $\ge 3.514\times 10^{-11}$) |
-| Covering & inhomogeneous Kronecker--Banaszczyk | $\le \frac{1}{\pi^2} - 1.241\times 10^{-11}$ | $\le \frac{1}{\pi^2} - 1.118\times 10^{-11}$, $\forall n \ge 10^{32}$ |
-| All complementary pairs, Minkowski product, $\lambda_k^{\det}\lambda_{n-k+1}/n$ | $\le \frac{1}{\pi^2} - 6.207\times 10^{-12}$ | $\le \frac{1}{\pi^2} - 5.629\times 10^{-12}$, $\forall n \ge 10^{33}$ |
-| Near-Euclidean Banach--Mazur stability ($d_{\mathrm{BM}}(K,B_2^n)$) | $+5.55\times 10^{-11}$ (all-pairs) / $+1.10\times 10^{-10}$ (covering) | + exact Jordan--von Neumann & Schoenberg--Koldobsky barriers |
-| Zero-gap finite-rank endpoints ($T_n^{\mathrm{end}}$, $G_n$) | --- | $T_n^{\mathrm{end}} \le 0.1044921 < 0.1045$, $G_n \le 1.331491$ ($\forall n \ge 16\,384$) |
-| Explicit all-rank transference ($T_n^{\mathrm{full}}$, $\forall n \ge 1$) | $\le \pi^{-2} + (1-\pi^{-2})n^{-1/3}$ | $T_n^{\mathrm{full}} \le 0.10886367 < 0.109$ ($\forall n \ge 16\,384$) |
+| All-pairs & covering transference $T_n^{\mathrm{full}}$ | $\le 0.1013100428 < \frac{1}{\pi^2} - 1.114\times 10^{-5}$ | $\le 0.1012161414 < \frac{1}{\pi^2} - 0.00010504$ |
+| Phase-conditional Kronecker--Banaszczyk | $\mathrm{dist}(\langle w,t\rangle,\mathbb Z) > \frac{1}{4}$, product $< n(\frac{1}{\pi^2} - 1.114\times 10^{-5})$ | $\mathrm{dist}(\langle w,t\rangle,\mathbb Z) > \frac{1}{4}$, product $< n(\frac{1}{\pi^2} - 0.00010504)$ |
+| Uniform Gaussian smoothing ($\delta \ge e^{-0.0000385 n}$) | $< \frac{1}{\pi} - 1.75\times 10^{-5}$ | $< \frac{1}{\pi} - 0.000165$ |
+| Fixed-/subexp-error smoothing ($\log(1/\delta)=o(n)$) | $< \frac{1}{\pi} - 2.975\times 10^{-5}$ | $< 0.3181325951 < \frac{1}{\pi} - 0.00017729$ |
+| Dyadic exponential smoothing ($\delta = 2^{-n}$) | Saving $> 2.68\times 10^{-5}$ | $< 0.5547446106$ (saving $> 0.00015981$) |
+| Hermite constant $\gamma_n / n$ | $< \frac{1}{\pi^2} - 1.89\times 10^{-5}$ | $< 0.1012083481 < \frac{1}{\pi^2} - 0.0001128$ |
+| All-$k$ Rankin invariants $\gamma_{n,k}^{1/k} / n$ ($\forall 1\le k\le n-1$) | $< \frac{1}{\pi^2} - 1.89\times 10^{-5}$ (for $n \ge 4\times 10^7$) | $< \frac{1}{\pi^2} - 0.0001128$ (for $n \ge 6\times 10^9$) |
+| Lattice kissing $\tau_{\mathrm{lat}}(n)^{1/n}$ & centered count | $\le \sqrt{eq}\,e^{-0.0000385} < \sqrt{2e/\pi} - 0.000122$ | $< \sqrt{2e/\pi} - 0.00073$ |
+| Translated all-radii ball count $N_{L'+z}^{\mathrm{all}}(t)^{1/n}/t$ | $\le \sqrt{eq}\,e^{-0.000028} < \sqrt{2e/\pi} - 0.000109$ | $< \sqrt{2e/\pi} - 0.000718$ |
 
-### Key Analytic Upgrades in `v2.0.0`
+### Additional Finite-Rank and Structural Theorems (`v3.0.0`)
 
-- **60×–130× larger strict savings & 57–59 order-of-magnitude threshold drop ($10^{90} \to 10^{31}\text{–}10^{33}$):** via exact $|\cot(\pm \frac{\pi}{4} + iu)| = 1$ strip bounds, a shift-invariant two-class homogeneous complex arc cancellation lemma (certified across 8 contiguous buffered bands / 412 rational subintervals), an 8-band cotangent tilt in two parameter tracks, a zero-$\zeta$-loss convexity upper bound $F_m(x) \le 23m\,e^{-mB(x)}$, a sharp five-regime lower bound $F_m(x) \ge e^{-m(B(x)+0.16\zeta)}$ ($n \ge 10^{28}$), scaled contour shifts $\delta_s = (2\times 10^{12}m)^{-1}$, and adaptive shifts $a = m^{-1/3}$.
-- **Self-contained finite-rank endpoint and counting bounds:** complete proofs of the spherical-code cap bound (`Proposition count`), the three-line Jacobi Rayleigh bound on $G_n$, and the single-degree harmonic-bump overlap bound certifying $T_n^{\mathrm{end}} \le 0.1044921 < 0.1045$ for every $n \ge 16\,384$ ($\le 0.1032377$ for $n \ge 65\,536$, $\le 0.1026946$ for $n \ge 10^6$).
+- **Theorem 2 (Zero-gap all-rank bound):** $T_n^{\mathrm{full}} \le \pi^{-2} + (1 - \pi^{-2})n^{-1/3}$ and $T_n^{\mathrm{full}} \le \pi^{-2}\exp(5.05\,n^{-1/3})$ for every $n \ge 1$, together with an explicit Mellin--Fourier formula from $n \ge 500$ ($T_n^{\mathrm{full}} < 0.109$ for $n \ge 16\,384$).
+- **Theorem 3 (Relative estimate outside a sublattice):** Explicit exponential high-energy decay outside any rank-$k$ sublattice with moving codimension fraction $z = 1 - k/n$ ($m \ge 2\times 10^8$, $mz^3 \ge 2\times 10^7\log m$).
+- **Theorem 4 (Sharp Airy correction for the continuous $L^1$ Fourier criterion):** $\lim_{n\to\infty} (n/m^{1/3})\mathcal D_n = -(\pi^2/3)^{1/3} a_1 = 3.47742112897\ldots$, attained by positive radially decreasing self-reciprocal Schwartz functions.
+- **Theorem 5 (Asymmetric Fourier pair for intermediate dimensions):** For all $n \ge 16\,000$, explicit $O(n^{-2/3})$ bounds for covering, all complementary successive-minima pairs, smoothing, and translated counts, certifying $T_{16384}^{\mathrm{full}} \le 0.1032583410$ (rounded upward).
+
+### Key Methodological Advances in `v3.0.0`
+
+- **4.5M×–17M× larger strict savings & 23–25 orders-of-magnitude lower threshold ($10^{31}\text{–}10^{33} \to 2\times 10^7\text{–}3\times 10^9$):** Direct two-sided comparison of tilted Poisson integrals on a finite bent contour with a complex Gaussian change of variables (certified across 512 rational cells), positivity of the reflected saddle integral even when its saddle crosses $\Re w = 1$ (certified across $256 + 256$ rational subintervals per parameter row), and a single common perpendicular cosine modulation—completely eliminating auxiliary Mellin kernels and difference-separation assumptions on translates.
+- **Strict inhomogeneous phase $\mathrm{dist}(\langle w,t\rangle,\mathbb Z) > 1/4$:** Improved from $\ge 1/4 - \delta_n$ in `v2.0.0` to strictly $> 1/4$ via cosine weighting, translate doubling, and the two-sided comparison.
 
 ## Verification
 
-Requires Python >= 3.8 (standard library only for `--no-mp`; `mpmath` for Suite 6 diagnostics):
+Requires Python >= 3.8 and `mpmath` (no network access or external data files):
 
 ```bash
-# Pure exact rational interval verification (ZERO floating-point rounding)
-python3 verify.py --no-mp
+# Standard offline certification: 15,722 exact rational checks + 550 80-digit diagnostics
+python3 -I -B -W error verify.py
 
-# Full verification including 65-digit mpmath diagnostic cross-checks
-python3 verify.py
+# Extended diagnostics (2,238 80-digit checks including direct Mellin inversion at n = 16,384)
+python3 -I -B -W error verify.py --extended
 ```
+
+**Verification scope:** `verify.py` certifies all $15\,722$ scalar inequalities, rational interval enclosures (`fractions.Fraction`), and finite parameter boxes (512 horizontal cells, 7 parameter rows, $256+256$ reflected-saddle cells per row, 128 Mellin boxes, 28 turning boxes, 140 asymmetric boxes, and 1,921 fixed-point Fourier grid points), plus high-precision `mpmath` diagnostic cross-checks. The analytic proofs of derivative bounds, interpolation, monotonicity in $m$, contour deformations, and Poisson summation identities are proved in `main.tex`. No machine-checked formal proof (such as in Lean 4) is claimed for `v3.0.0`.
 
 ## Building the PDF
 
@@ -48,9 +54,9 @@ tectonic -X compile main.tex
 
 ## Files
 
-- `main.tex` — Complete self-contained LaTeX manuscript.
+- `main.tex` — Complete self-contained LaTeX manuscript (40 pages).
 - `main.pdf` — Compiled PDF manuscript.
-- `verify.py` — Standalone exact rational interval + arbitrary-precision verification script.
+- `verify.py` — Standalone exact rational interval + high-precision verification script.
 - `CITATION.cff` — Citation metadata.
 - `.zenodo.json` — Zenodo archive metadata.
 - `LICENSE` — MIT license.
