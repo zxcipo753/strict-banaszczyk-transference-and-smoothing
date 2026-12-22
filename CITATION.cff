@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the accompanying paper when using these results or the verification script."
 title: "Transference and Gaussian Smoothing Strictly Below 1/π² and 1/π"
 type: software
-version: "1.0.0"
+version: "2.0.0"
 date-released: 2026-12-22
 license: MIT
 authors:
@@ -22,6 +22,9 @@ keywords:
   - lattice transference
   - covering radius
   - successive minima
+  - kissing number
+  - inhomogeneous Kronecker
+  - Rankin invariants
   - smoothing parameter
   - Mellin transform
   - Poisson summation

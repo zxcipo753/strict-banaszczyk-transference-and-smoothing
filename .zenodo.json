@@ -4,7 +4,7 @@
   "publication_type": "preprint",
   "publisher": "Zenodo",
   "publication_date": "2026-12-22",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "language": "eng",
   "license": "mit",
   "creators": [
@@ -19,12 +19,15 @@
       "affiliations": []
     }
   ],
-  "description": "We prove that the Euclidean lattice transference constants for the covering radius and for all complementary pairs of successive minima lie strictly below 1/π², and that the discrete Gaussian smoothing constant lies strictly below 1/π. Specifically, for full-rank lattices L in R^n with dual L*, limsup_{n->infty} sup_L (1/n) max{μ(L)λ_1(L*), max_{1<=j<=n} λ_j(L)λ_{n-j+1}(L*)} <= sqrt(pq)/(2π) <= 1/π² - 10^{-13}, and for every fixed δ > 0, limsup_{n->infty} sup_L η_δ(L)λ_1(L*)/sqrt(n) <= sqrt(q/(2π)) <= 1/π - 3·10^{-13}, where p = 2/π, ε = 10^{-11}, τ = 0.15ε, and q = p - τ. Both strict ceilings 1/π² - 10^{-13} and 1/π - 3·10^{-13} also hold uniformly for every finite dimension n >= 10^{90}, and for smoothing uniformly for every δ >= exp(-10^{-25} n). The self-contained proof normalizes relative to a positive self-reciprocal radial function F = F^ > 0 and removes an arbitrary sublattice H of rank at most n/2 without any lower bound on lengths in H or on pairwise differences of shifted lattice points, combining partial Poisson arc cancellation, an explicit arc-averaged cotangent tilt, positive residue signs from H, same-tilt Cauchy reconstruction, and a shift-modulation Poisson identity. In addition, we establish the explicit all-rank bound T_n^{full} <= π^{-2} + (1 - π^{-2}) n^{-1/3} for every n >= 1, together with a single certified Mellin-Fourier formula from n = 500 giving T_n^{full} < 0.109 for all n >= 16,384. The accompanying script verify.py certifies all 893 exact rational scalar inequalities and 128 parameter boxes in exact Fraction arithmetic.",
+  "description": "Major expansion and quantitative strengthening establishing strict improvements below 1/π², 1/π, and sqrt(2e/π) across Euclidean lattice transference, inhomogeneous Kronecker–Banaszczyk approximation, Minkowski and Rankin determinant invariants, lattice kissing numbers and shifted point counts, and all-regimes discrete Gaussian smoothing, while lowering all effective dimension thresholds by 57–59 orders of magnitude from n >= 10^{90} to n >= 10^{31}–10^{33} and enlarging strict margins by 60x–130x. Specifically, for full-rank Euclidean lattices L, D in R^n: (1) Universal theta-tail gap s^{n/2}(Theta_D(s) - 1) < (n q_1/(2π))^{n/2} with q_1 = 2/π - 1.560e-10 for all n >= 10^{31}, simultaneously yielding Hermite gamma_n/n <= 1/π² - 2.482e-11, all fixed-k Rankin invariants gamma_{n,k}^{1/k}/n <= 1/π² - 2.482e-11 (n >= 10^{31}+k-1) plus strict proportional-rank drops, lattice kissing number and all-radii point-count base tau_lat(n)^{1/n} <= G_n <= sqrt(2e/π)(1 - 1.225e-10), shifted all-radii point count saving 1.225e-10 asymptotically and 7.874e-11 for all n >= 10^{32}, fixed/subexponential smoothing eta_delta(L) lambda_1(L*)/sqrt(n) <= 1/π - 3.900e-11 (delta >= exp(-2e-21 n)), and strict all-regimes exponential smoothing L_strict(gamma) < L(gamma) for every gamma >= 0 (saving >= 3.514e-11 at delta = 2^{-n}). (2) Unconditional strict inhomogeneous Kronecker–Banaszczyk transference dist(t,L)|w|/n <= 1/π² - 1.241e-11 (limsup) and <= 1/π² - 1.118e-11 (all n >= 10^{32}) with dist(<w,t>, Z) >= 1/4 - delta_n (delta_n < 10^{-6}, delta_n -> 0), recovering covering transference at the same bounds. (3) All complementary successive-minima pairs, Minkowski's second-theorem dual product, and k-dimensional determinant transference lambda_k^{det}(L) lambda_{n-k+1}(L*)/n <= 1/π² - 6.207e-12 (limsup) and <= 1/π² - 5.629e-12 (all n >= 10^{33}). (4) Near-Euclidean Banach–Mazur stability window d_BM(K, B_2^n) <= 1 + 5.55e-11 (all pairs) and <= 1 + 1.10e-10 (covering), including l_p balls |p-2| <= 2.2e-10/log(n), together with exact Jordan–von Neumann and Schoenberg–Koldobsky barriers for fixed p != 2. (5) Explicit all-rank bound T_n^{full} <= π^{-2} + (1 - π^{-2}) n^{-1/3} (all n >= 1, T_n^{full} < 0.109 for n >= 16,384) and self-contained zero-gap finite-rank endpoint and counting bounds G_n <= 1.331491 < 1.3315 and T_n^{end} <= 0.1044921 < 0.1045 for every n >= 16,384 (<= 0.1032377 for n >= 65,536; <= 0.1026946 for n >= 10^6). The standalone script verify.py certifies all 2,330 outward-rounded exact rational interval checks (fractions.Fraction on a 2^{-160} grid) and 77 65-digit mpmath diagnostics.",
   "keywords": [
     "geometry of numbers",
     "lattice transference",
     "covering radius",
     "successive minima",
+    "kissing number",
+    "inhomogeneous Kronecker",
+    "Rankin invariants",
     "smoothing parameter",
     "Mellin transform",
     "Poisson summation"
