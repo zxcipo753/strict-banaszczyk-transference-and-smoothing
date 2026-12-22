@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the accompanying paper when using these results or the verification script."
 title: "Transference and Gaussian Smoothing Strictly Below 1/π² and 1/π"
 type: software
-version: "3.0.0"
+version: "3.1.0"
 date-released: 2026-12-23
 license: MIT
 authors:

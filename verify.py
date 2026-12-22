@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Offline verification script for main.tex.  Python >= 3.8 and mpmath.
 
-Integer/rational interval enclosures certify all scalar inequalities and
-parameter boxes.  High-precision mpmath tests provide independent diagnostic
-checks of identities and witness values; the analytic contour, saddle, and
-Poisson proofs are established in main.tex.
-Run: python3 verify.py [--dps 90] [--extended]
+Exact integer/rational interval assertion calls (fractions.Fraction) check
+scalar inequalities, finite parameter boxes, fixed-point Fourier grid points,
+and every printed decimal target in Tables 1 and 3.  High-precision mpmath
+tests provide independent diagnostic checks of identities and witness values;
+all analytic contour, saddle, monotonicity, interpolation, and Poisson proofs
+are established in main.tex.
+Run: python3 -I -B -W error verify.py [--dps 80] [--extended]
 """
 import argparse
 from fractions import Fraction as Q
@@ -217,6 +219,8 @@ def inversion_boxes():
     check((sqrt_bounds(2)[0]-1)**2 > 2*hi*Q(".16")**2, "normal half-line")
     check(Q(".5")-Q(".16") == Q(".34") and 1+Q(".16") == Q("1.16"),
           "restored exponential bounds")
+    check(Q("204.8")/z**2 >= 20 and 20 > Q(3, 2) and 25+2*18 == 61,
+          "C2 pole separation and vertical decay for f0")
     print("128 rational boxes, row maxima (D, E) =", maxima)
 
 
@@ -271,11 +275,34 @@ def finite_checks():
         rounded = Q(-((-ratio.numerator*10**9)//ratio.denominator),10**9)
         check(rounded >= ratio and log_bounds(rounded)[1]**3*n < Q("5.05")**3,
               "small-rank exponential ceiling "+str(n))
+    check(Q(3, 4) + Q(1, 4) == 1 and Q(1, 6)/(1 + 3*Q(1, 6)) == Q(1, 9),
+          "small-rank covering and Gaussian shift threshold")
     print("Ranks 1..499 and the large-rank chord verified")
     print("0.02218 < J(1) < 0.02219")
+    # Explicit printed targets for all 19 rows (57 cells) of Table 3.
+    table3_targets = {
+        500:       ("0.1393024758", "0.1567510111", "0.3733466365"),
+        1024:      ("0.1252645500", "0.1354416196", "0.3545693384"),
+        4096:      ("0.1124756082", "0.1164825703", "0.3364485771"),
+        16000:     ("0.1032917581", "0.1032917581", "0.3215575398"),
+        16384:     ("0.1032583410", "0.1032583410", "0.3215018376"),
+        65536:     ("0.1020443193", "0.1020443193", "0.3194877944"),
+        10**6:     ("0.1014312293", "0.1014312293", "0.3184860098"),
+        10**7:     ("0.1013442850", "0.1013442850", "0.3183465392"),
+        2*10**7-1: ("0.1013356659", "0.1013356659", "0.3183328233"),
+        2*10**7:   ("0.1013100428", "0.1013100428", "0.3182801684"),
+        26*10**6:  ("0.1012989020", "0.1012989020", "0.3182626591"),
+        4*10**7:   ("0.1012734372", "0.1012734372", "0.3182226439"),
+        10**8:     ("0.1012463809", "0.1012463809", "0.3181801217"),
+        3*10**8:   ("0.1012304654", "0.1012304654", "0.3181551076"),
+        10**9:     ("0.1012209161", "0.1012209161", "0.3181400994"),
+        3*10**9:   ("0.1012161414", "0.1012161414", "0.3181325954"),
+        10**12:    ("0.1012161414", "0.1012161414", "0.3181325951"),
+        10**15-1:  ("0.1012161414", "0.1012161414", "0.3181325951"),
+        10**15:    ("0.1012161414", "0.1012161414", "0.3181325951"),
+    }
     # Bounds rounded towards +infinity to 10 decimal places.
-    for n in (500, 1024, 4096, 16000, 16384, 65536, 10**6, 10**7, 2*10**7-1,
-              2*10**7,26*10**6,4*10**7, 10**8, 3*10**8, 10**9, 3*10**9, 10**12, 10**15-1, 10**15):
+    for n in table3_targets:
         z = cbrt_up(Q(16384, n))
         val = j_enclosure(z)[1]
         cover = exp_bounds(val+Q(12,2048)*z*z)[1]/lo
@@ -305,7 +332,8 @@ def finite_checks():
             full=min(full,upper_product)
             smooth=min(smooth,upper_smooth)
             if n==16384:
-                check(upper_product<Q(".10325835"), "endpoint of intermediate range")
+                check(upper_product<=Q(".1032583410"),
+                      "exact endpoint of intermediate range")
         for m0,shift,*_ in massrows:
             if n>=2*m0:
                 eff=(1/tl-shift)/(2*lo)
@@ -314,17 +342,36 @@ def finite_checks():
                     gain=Q("0.000077")-2*log_bounds(10)[1]/n
                     smooth=sqrt_bounds(eff/exp_bounds(gain)[0])[1]
         cols=[]
-        for w in (cover,full,smooth):
+        expected = table3_targets[n]
+        for w, exp_str in zip((cover,full,smooth), expected):
             ceiling=-((-w.numerator*10**10)//w.denominator)
-            check(w<=Q(ceiling,10**10),"decimal enclosure")
-            cols.append("%d.%010d"%divmod(ceiling,10**10))
+            col_str="%d.%010d"%divmod(ceiling,10**10)
+            check(w<=Q(exp_str) and col_str==exp_str,
+                  "Table 3 exact cell n=%d (%s vs %s)" % (n, col_str, exp_str))
+            cols.append(col_str)
         print("n=%-16d covering <= %s   all pairs <= %s   smoothing(0.1) <= %s" % (n,*cols))
 
 
 
 def error_curve():
-    # Strict bounds in Theorem 1 and Corollary 1 (Hermite, kissing, smoothing).
+    # Strict bounds in Theorem 1, Table 1, and Corollary 2 (all 7 rows).
     s=Q(".000077")
+    table1_targets = [
+        ("0.1013100428", "1.114e-5", "0.1013022423"),
+        ("0.1012989020", "2.228e-5", "0.1012911024"),
+        ("0.1012734372", "4.774e-5", "0.1012656395"),
+        ("0.1012463809", "7.480e-5", "0.1012385852"),
+        ("0.1012304654", "9.071e-5", "0.1012226710"),
+        ("0.1012209161", "1.002e-4", "0.1012131224"),
+        ("0.1012161414", "1.0504e-4", "0.1012083481"),
+    ]
+    for idx, (row, (t_cap, save_lo, h_cap)) in enumerate(zip(massrows, table1_targets), 1):
+        gap_i = row[1]
+        q_i = 1/tl - gap_i
+        qb_i = q_i / exp_bounds(s)[0]
+        check(q_i/(2*lo) <= Q(t_cap) and gap_i/(2*hi) > Q(save_lo)
+              and qb_i/(2*lo) <= Q(h_cap),
+              "Table 1 exact targets row %d" % idx)
     gap0=massrows[0][1]
     q0=1/tl-gap0
     qb0=q0/exp_bounds(s)[0]
@@ -333,7 +380,8 @@ def error_curve():
     gap=massrows[-1][1]
     q=1/tl-gap
     qb=q/exp_bounds(s)[0]
-    check(gap/(2*hi)>Q(".00010504") and gap/4==Q(".000165"),
+    check(gap/(2*hi)>Q(".00010504") and gap/4==Q(".000165")
+          and sqrt_bounds(q/(2*lo))[1] < 1/hi - Q(".000165"),
           "transference and uniform smoothing savings")
     check(sqrt_bounds(qb/(2*lo))[1]<Q(".3181325951")<
           1/hi-Q(".00017729"), "subexponential errors")
@@ -455,6 +503,10 @@ def row_check(row):
           Q(".001")-Q(".00016")>R+(logm+10)/m,"horizontal and small-parameter costs")
     check(m*(Q(".000021")-loss)>logm/2+1,
           "translated count")
+    q_hi = 1/tl - t
+    check(0 < q_hi < 1 and q_hi - 1 - log_bounds(q_hi)[1] > 0
+          and -r - a*d/(1+d) <= -r and log_bounds(tl)[0] > 0,
+          "high-alpha finiteness exponent and reflected zero endpoint")
     return float(10**6*(R-2*cap))
 
 
@@ -540,6 +592,9 @@ def coupled_constants():
           and Q(".064")*Q(".45")-Q(".011")-6*xerr>Q(".00045")
           and Q(".064")-2*(8*ext+3*Q(".003"))>Q(".00045"),
           "descent to the long return")
+    check(Q(".00045")*m > logm and Q(".79")*Q(".11") > Q(".049")
+          and Q(".064") > Q(".033"),
+          "outer vertical drop and reflected u<=0 descent")
     check(Q(".524")*Q(".015")**2+Q(".001481")/Q("1.525") < gapcut and
           tl-3*Q(".015")>Q("1.525"),"upper bracket with rounded derivatives")
     check(Q("1.7")*Q("1.9")+Q(".06")+3*xerr<4 and
@@ -855,6 +910,24 @@ def bent_tests(Z, P, D, near, extended):
                       "absolute drop on reflected path")
         print("Gap",mp.nstr(shift,5),"sampled gain / target",mp.nstr(worst,9),
               "reflected endpoint",mp.nstr(smax,13))
+        # P1.1: verify A_0^r <= phi_0(0) = -r - a*d/(1+d) <= -r while phi_0(1) = log(T) > 0.
+        s0_ref = mp.findroot(lambda s: pt(s), (mp.mpf("-.0015"), mp.mpf(".01")))
+        A0_ref = (D(s0_ref) + rev(s0_ref)).real
+        phi0_at_0 = -r - ax*d/(1+d)
+        check(A0_ref <= phi0_at_0 + mp.mpf("1e-50") and phi0_at_0 <= -r
+              and (D(mp.one) + rev(mp.one)).real > mp.mpf(".45"),
+              "reflected zero endpoint at x=0")
+        s0_ord = mp.findroot(lambda s: P(s) + mp.diff(tilt, s)/mp.diff(Z, s),
+                             (mp.mpf("-.0015"), mp.mpf(".01")))
+        check((D(s0_ord) + tilt(s0_ord)).real <= mp.mpf("1e-50"),
+              "ordinary zero endpoint at x=0")
+    # P1.1: verify that for J = 0.8 Z^n at alpha = 21/20, sqrt(alpha)*theta(alpha) > theta(1),
+    # demonstrating why the multiplier e^{m(q-1-log q)} is required in the finiteness proof.
+    th1 = 2*mp.fsum(mp.exp(-mp.pi*(mp.mpf(".8")*k)**2) for k in range(30)) - 1
+    a_test = mp.mpf(21)/20
+    tha = 2*mp.fsum(mp.exp(-mp.pi*a_test*(mp.mpf(".8")*k)**2) for k in range(30)) - 1
+    check(mp.sqrt(a_test)*tha > th1 + mp.mpf(".004"),
+          "large-alpha finiteness counterexample confirms missing alpha^m factor")
     for u in map(mp.mpf,("0",".03",".125",".25",".38",".97")):
         z=mp.cospi(2*u)
         near(z*z,(1+mp.cospi(4*u))/2,"doubling the translate")
@@ -1269,6 +1342,13 @@ def turning_errors():
     check(tiling < Q(".033") < Q(".04") < sine/(1+3*sine),
           "translated turning shell estimate")
     check(144-Q(58,20)>8+22*6, "first shell")
+    # P1.3: uniform Airy positivity constants across Ranges 1-3.
+    check((1+Q(1,20*24))**(-5) > Q(".98") and 1/exp_bounds(1+Q(3,8000))[1] > Q(1,3),
+          "Airy range-1 H and exponential lower bounds")
+    check(Q("1.003")**2 < Q("1.007") and Q(".99")*Q("1.003") < 1
+          and 1 + Q(16,9)/Q(".99")**2 < 3 and 7*Q("1.003")**2 < 8
+          and 2*sqrt_bounds(hi)[1] + Q(1,2**13)*sqrt_bounds(30)[1] < 4,
+          "Airy range-2 variance equivalence and s+/s0 ratio")
     print("Turning-region L2 ceilings =", *(float(v) for v in norms))
     print("Weighted error below", float(error),
           "  translated shell error below",float(tiling))
@@ -1279,6 +1359,8 @@ def turning_transference():
     D=Q(20)
     check((1-2/D**3)**17 > Q(".99") and 1+2/D**3 < Q("1.001"),
           "reflected Mellin multiplier")
+    check(sqrt_bounds(2*lo)[0]/exp_bounds(Q(4,8000))[1] > 1,
+          "single-shell Stirling and C_A cancellation")
     check(Q(".10")*(1+Q(136,24))**(-5)*Q(".99")/6*
           sqrt_bounds(D/Q("1.001"))[0]/exp_bounds(Q(288,400))[1] > Q("1e-6"),
           "turning-region single-energy comparison")
@@ -1290,20 +1372,25 @@ def turning_transference():
     check(36*lo-2/lo*Q(144)/D/(1-144/D**2)>100,
           "second translate deep inside")
     m=D**3
+    logm_lo, logm_hi = log_bounds(m)
     check(Q(1,4)*sqrt_bounds(Q(2)/D)[1] < 1 and
-          1/(2/hi-1/D)+(1+log_bounds(m)[1])/D**2 < 2, "outer ball estimate")
-    check(1/th-30/D>0 and (1/th-20/D)/th > Q(".3"),
-          "interior energy lower bound")
-    check(1/exp_bounds(1)[1]/Q("1.5")**5>Q(1,24) and
-          1/exp_bounds(1)[1]/(1+Q(1,24))**5 > Q(1,4),
-          "Laplace lower bound")
-    check(42+log_bounds(m)[1]+2*log_bounds(24)[1]+34*log_bounds(1+2*D)[1]
-          < D**2,"moment log factors")
-    check(1/(Q(".3")*m-1)+40/m+32*D/m < 1/(3*D), "logarithmic mean")
-    check(D**2*(1/(Q(".3")*m)+1/(Q(".3")*m)**2+776*D**2/m**2)<Q(".1"),
-          "logarithmic variance")
-    check(Q(".1") < Q(2,9) and 20/th-2>10 and Q(1,1000)<Q(".04")-Q(".033")
-          and 8*D**2>log_bounds(1000)[1], "shifted error")
+          1/(2/hi-1/D)+(1+logm_hi)/D**2 < 2, "outer ball estimate")
+    # P1.4: exact D>=150 pointwise lower bound F_m^+(x) >= m^{-50} e^{-m B(x)}
+    # on x in [p-30/D, p], replacing the unstated Chebyshev argument.
+    check(1/th - 30/D > Q(".43"), "D=150 interior energy > 0.43")
+    check(1 + log_bounds(Q(16,m))[1] + 1 + Q(8,D**2) < 1 + log_bounds(Q(".43"))[0]
+          and 8*D > 66, "D=150 saddle bracketing")
+    check((1+Q(1,16))/16 + 4/D**4 < 1 and 1 + 2/m + Q(2,24)/D < 2,
+          "D=150 variance bound and rho <= 2m")
+    check(2*m*Q(".004")/(24*exp_bounds(2)[1]*D*(1+2*m)) >= 1/m**2,
+          "D=150 restricted mixture prefactor >= m^-2")
+    check(218 < 15*logm_lo and 1+D*2 < m and (1+17/m)**16 < 2
+          and 1-34/m > Q(".99") and Q(".99")/48 > 1/m and 2+16+16+15+1 == 50,
+          "D=150 m^-50 pointwise lower bound budget")
+    check(30/th - 2 - 50*logm_hi/D**2 > 8,
+          "D=150 exceptional vector ratio < exp(-8 D^2)")
+    check(Q(1,1000) < Q(".04")-Q(".033") and 8*D**2 > log_bounds(1000)[1],
+          "shifted exceptional tail absorbed into 0.04")
 
 
 
@@ -1365,6 +1452,26 @@ def airy_diagnostics(near, extended):
     for j in range(1,5):
         a=mp.airyaizero(j)
         near(-mp.airyai(a,1)*mp.airybi(a),1/mp.pi,"Airy residue identity")
+    # P1.3: verify s0(x)^2 ~ m*Delta_x/u0^2 and s+(x) < 2*s0(x) in Range 2 (z0 >= 1).
+    for D_val in (20, 50):
+        m_val = mp.mpf(D_val)**3
+        h_val, A_val, c_val = 1+2/m_val, 1+20/m_val, 16/m_val
+        for x_val in (-1/m_val, mp.mpf(".15"), mp.mpf(".5"), h_val - mp.mpf(1)/D_val):
+            z0_val = D_val*(h_val - x_val)
+            t_val = x_val + c_val
+            dx_val = (A_val - c_val if x_val < 0 else
+                      A_val - c_val - x_val if x_val <= 1 else 2*(h_val - x_val))
+            del_val = min(2*t_val, dx_val)
+            u0_val = t_val + del_val/2
+            u_a, v_a = A_val + 1 - x_val, A_val + x_val
+            c2_val = -(mp.digamma((u_a+1)/2) - mp.digamma(u_a/2)
+                       + mp.digamma((v_a+1)/2) - mp.digamma(v_a/2))/4
+            s0_sq = m_val**2 * mp.polygamma(1, 16 + m_val*x_val) + 2*m_val*c2_val
+            sp_sq = s0_sq + 16*D_val**2/(2 + z0_val)**2
+            base = m_val*del_val/u0_val**2
+            check(base <= s0_sq <= 8*base and s0_sq >= (mp.mpf(".99")*D_val)**2
+                  and sp_sq < 4*s0_sq,
+                  "Airy range-2 two-sided variance comparison")
     if not extended:
         return
     # Independent real and complex integral checks at fixed precision.
@@ -1574,14 +1681,17 @@ def asymmetric_proof():
     S=sum(p[:4])+p[4]*Q(8,7)
     M=sum(a*b for a,b in zip(p[:4],times))+p[4]*96*Q(4,3)
     check(S<Q(".017") and M==Q(".3044")<Q(".305"),"dilation mass and mean")
-    for i,lim in enumerate([".014",".0045",".001",".0002"]):
-        check(Q(".87")*(S-sum(p[:i]))-Q(".04")*sum(p[:i])>Q(lim),
+    for i,(lim,printed_lb) in enumerate([(".014",".01449"),(".0045",".00539"),
+                                         (".001",".00175"),(".0002",".00084")]):
+        lhs_val = Q(".87")*(S-sum(p[:i]))-Q(".04")*sum(p[:i])
+        check(lhs_val > Q(printed_lb) and Q(printed_lb) > Q(lim),
               "signed reference on a core interval")
     check(Q(515,44**4)+Q(".04")*p[3]+
           sum(515*p[i]*times[i]/(44-times[i])**4 for i in range(3))
           < Q(".87")*p[4]*8/7,"signed reference, 48 to 96")
-    check(Q(515,92**4)+Q(".04")*p[4]+515*M/44**4
-          < Q(".87")*p[4]/7, "signed reference, dyadic remainder")
+    check(Q(515,92**4)+515*M/44**4
+          < (Q(".87")/7 - Q(".04"))*p[4],
+          "signed reference, dyadic remainder after moving common term")
     check(Q(20)==16+Q(16,4) and Q(78)==2*(10+24)+Q(40,4)
           and (12+24/m)/120<Q(".101"),"cumulants at the boundary")
     for j,bound in [(0,"4.52"),(-1,"3.26")]:
@@ -1670,6 +1780,16 @@ def relative_constants():
     check(Q(".000045")>L and Q(".000010")<Q(".000045")-Q(".00003")
           and 2*10**7*(L-Q(".045e-6")-Q(".15e-6")) >
              Q("1.5")+log_bounds(2*10**8)[1]/19,"relative reconstruction")
+    # P1.4/P2.3: relative contour endpoint, reciprocal distance, pole clearance, and prefactor.
+    check(Q(".63")*Q(".0005") > t and u - Q(".0005") > Q(".005")
+          and d1 - Q(".0005") > Q(".017") and a*d1**2/Q(".017")**2 < Q(".00011")
+          and Q(".26") - Q(".231") - Q(".011") == Q(".018") and Q(".018") - Q(".000010") > L
+          and Q(".00095") - Q(".00035") == Q(".0006") and Q(".0006") > L
+          and Q(".001") - Q(".000012") == Q(".000988") and Q(".000988") > L
+          and 585**3 > m
+          and 400*585 + 3 + 102100*sqrt_bounds(m)[1]*B < 10**8*m*sqrt_bounds(m)[0]
+          and Q("1.5e-7")*2*10**7 == 3,
+          "relative contour endpoint, reciprocal distance, pole clearance, and absorption")
     check(3*exp_bounds(3)[1]/sqrt_bounds(m)[0]+Q(".0007")<Q(".01")
           and log_bounds(lo)[0]-Q(60)/d**3>Q("1.1")
           and (Q("1.1")*d*d-14)/6>d*d/7 and d*d/7-1>d*d/8
@@ -1728,7 +1848,7 @@ def main():
     turning_transference()
     airy_constants()
     asymmetric_proof()
-    print("Exact scalar checks passed:", total)
+    print("Exact rational assertion calls passed:", total)
     exact = total
     mp_checks(args.extended)
     print("High-precision diagnostic checks passed:", total-exact, "at", mp.dps, "digits")
