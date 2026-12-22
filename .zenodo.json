@@ -1,0 +1,32 @@
+{
+  "title": "Transference and Gaussian Smoothing Strictly Below 1/π² and 1/π",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publisher": "Zenodo",
+  "publication_date": "2026-12-22",
+  "version": "1.0.0",
+  "language": "eng",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485",
+      "affiliations": []
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669",
+      "affiliations": []
+    }
+  ],
+  "description": "We prove that the Euclidean lattice transference constants for the covering radius and for all complementary pairs of successive minima lie strictly below 1/π², and that the discrete Gaussian smoothing constant lies strictly below 1/π. Specifically, for full-rank lattices L in R^n with dual L*, limsup_{n->infty} sup_L (1/n) max{μ(L)λ_1(L*), max_{1<=j<=n} λ_j(L)λ_{n-j+1}(L*)} <= sqrt(pq)/(2π) <= 1/π² - 10^{-13}, and for every fixed δ > 0, limsup_{n->infty} sup_L η_δ(L)λ_1(L*)/sqrt(n) <= sqrt(q/(2π)) <= 1/π - 3·10^{-13}, where p = 2/π, ε = 10^{-11}, τ = 0.15ε, and q = p - τ. Both strict ceilings 1/π² - 10^{-13} and 1/π - 3·10^{-13} also hold uniformly for every finite dimension n >= 10^{90}, and for smoothing uniformly for every δ >= exp(-10^{-25} n). The self-contained proof normalizes relative to a positive self-reciprocal radial function F = F^ > 0 and removes an arbitrary sublattice H of rank at most n/2 without any lower bound on lengths in H or on pairwise differences of shifted lattice points, combining partial Poisson arc cancellation, an explicit arc-averaged cotangent tilt, positive residue signs from H, same-tilt Cauchy reconstruction, and a shift-modulation Poisson identity. In addition, we establish the explicit all-rank bound T_n^{full} <= π^{-2} + (1 - π^{-2}) n^{-1/3} for every n >= 1, together with a single certified Mellin-Fourier formula from n = 500 giving T_n^{full} < 0.109 for all n >= 16,384. The accompanying script verify.py certifies all 893 exact rational scalar inequalities and 128 parameter boxes in exact Fraction arithmetic.",
+  "keywords": [
+    "geometry of numbers",
+    "lattice transference",
+    "covering radius",
+    "successive minima",
+    "smoothing parameter",
+    "Mellin transform",
+    "Poisson summation"
+  ]
+}

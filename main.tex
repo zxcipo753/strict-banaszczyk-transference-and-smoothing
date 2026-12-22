@@ -1,0 +1,1042 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,includefoot,footskip=24pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,microtype,xcolor}
+\definecolor{ink}{RGB}{25,63,92}
+\usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true,unicode]{hyperref}
+\hypersetup{
+  pdftitle={Transference and Gaussian Smoothing Strictly Below 1/π² and 1/π},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  pdfsubject={Strict asymptotic and dimension-explicit lattice transference and smoothing bounds},
+  pdfkeywords={geometry of numbers, lattice transference, covering radius, successive minima, smoothing parameter, Mellin transform, Poisson summation}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\sgn}{sgn}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\C}{\mathbb C}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\ind}{\mathbf 1}
+
+\allowdisplaybreaks[1]
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\clubpenalty=6000
+\widowpenalty=6000
+
+\title{Transference and Gaussian Smoothing\\Strictly Below $1/\pi^2$ and $1/\pi$}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 22, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that the Euclidean lattice transference constants for the covering radius and for all complementary pairs of successive minima lie strictly below $1/\pi^2$, and that the discrete Gaussian smoothing constant lies strictly below $1/\pi$. Specifically, for full-rank lattices $L\subset\R^n$ with dual $L^*$,
+\[
+ \limsup_{n\to\infty}\sup_L\frac{1}{n}
+ \max\Bigl\{\mu(L)\lambda_1(L^*),\ \max_{1\le j\le n}\lambda_j(L)\lambda_{n-j+1}(L^*)\Bigr\}
+ \le\frac{1}{\pi^2}-10^{-13},
+\]
+and for every fixed $\delta>0$,
+\[
+ \limsup_{n\to\infty}\sup_L\frac{\eta_\delta(L)\lambda_1(L^*)}{\sqrt n}
+ \le\frac{1}{\pi}-3\cdot 10^{-13}.
+\]
+Both strict ceilings also hold uniformly for every finite rank $n\ge 10^{90}$, and for smoothing uniformly for every $\delta\ge e^{-10^{-25}n}$. The proof introduces a relative normalization against a self-reciprocal positive radial function $F=\widehat F>0$ and removes an arbitrary sublattice $H\subset\Lambda$ of rank at most $n/2$ without any lower bound on lengths inside $H$ or on pairwise differences of shifted lattice points. Combining a partial Poisson cancellation estimate on a complex arc, an explicit arc-averaged cotangent tilt, positive residue signs from the removed sublattice, and a same-tilt Cauchy reconstruction forces the Gaussian and $F$-weighted mass outside $H$ to vanish exponentially relative to the full lattice sum; a shift--modulation Poisson identity then closes every complementary pair simultaneously. In addition, we construct a self-contained family of self-reciprocal Mellin--Fourier kernels yielding the explicit all-rank bound $T_n^{\mathrm{full}}\le \pi^{-2}+(1-\pi^{-2})n^{-1/3}$ for every $n\ge 1$, together with a single certified formula from $n=500$ giving $T_n^{\mathrm{full}}<0.109$ for all $n\ge 16\,384$. All scalar inequalities and 128 rational parameter boxes are verified offline by an exact rational companion script.
+\end{abstract}
+
+\section{Statements and strategy}\label{sec:intro}
+
+Let $L\subset\R^n$ be a full-rank Euclidean lattice with dual $L^*=\{w\in\R^n:\langle w,L\rangle\subseteq\Z\}$. Write $\lambda_j(L)$ ($1\le j\le n$) for the successive minima of $L$ with respect to the closed Euclidean unit ball, and $\mu(L)=\max_{t\in\R^n}\mathrm{dist}(t,L)$ for its covering radius. For $\delta>0$, the discrete Gaussian smoothing parameter $\eta_\delta(L)$ is defined as the infimum of $s>0$ for which
+\[
+ \sum_{0\ne w\in L^*}\exp(-\pi s^2|w|^2)\le\delta.
+\]
+Classical transference theorems of Banaszczyk~\cite{B93} established linear upper bounds on $\mu(L)\lambda_1(L^*)$ and $\lambda_j(L)\lambda_{n-j+1}(L^*)$, and Micciancio and Regev~\cite{MR07} connected the smoothing parameter to $\lambda_1(L^*)$ via Gaussian Poisson summation. Subsequent improvements using sphere-packing bounds on Gaussian mass~\cite{ASD19,MSD19} sharpened the asymptotic constants, while a self-reciprocal Mellin--Fourier kernel construction~\cite{WP26} reached the asymptotic thresholds $1/\pi^2$ for transference and $1/\pi$ for fixed-error smoothing, matching the Cohn--Elkies~\cite{CE03} exponential rate for sphere packing. In this paper we break strictly below $1/\pi^2$ and $1/\pi$ uniformly for covering, all complementary successive-minima pairs, and Gaussian smoothing, both asymptotically and effectively, while also giving a self-contained dimension-explicit bound for every rank $n\ge 1$.
+
+Set
+\[
+ m=n/2,\qquad T=\pi/2,\qquad p=T^{-1}=\frac{2}{\pi},\qquad
+ \epsilon=10^{-11},\qquad \tau=0.15\epsilon,\qquad q=p-\tau.
+\]
+All lattices under a supremum below have full rank in $\R^n$.
+
+\begin{theorem}[Strict asymptotic and effective transference and smoothing]\label{thm:strict}
+With the same constants for covering and all complementary pairs of successive minima,
+\[
+ \limsup_{n\to\infty}\sup_L\frac{1}{n}
+ \max\left\{\mu(L)\lambda_1(L^*),\
+  \max_{1\le j\le n}\lambda_j(L)\lambda_{n-j+1}(L^*)\right\}
+ \le\frac{\sqrt{pq}}{2\pi}
+ \le\frac{1}{\pi^2}-10^{-13}.
+\]
+For each fixed $\delta>0$,
+\[
+ \limsup_{n\to\infty}\sup_L
+ \frac{\eta_\delta(L)\lambda_1(L^*)}{\sqrt n}
+ \le\sqrt{\frac{q}{2\pi}}\le\frac1\pi-3\cdot10^{-13}.
+\]
+Moreover, both displayed strict ceilings $1/\pi^2-10^{-13}$ and $1/\pi-3\cdot10^{-13}$ hold uniformly for every finite dimension $n\ge 10^{90}$, and for smoothing uniformly for every $\delta\ge e^{-10^{-25}n}$.
+\end{theorem}
+
+The conservative sufficient threshold $n\ge 10^{90}$ is derived in Section~\ref{sec:effective}. A separate finite-dimensional estimate in Section~\ref{sec:finite} (Theorem~\ref{thm:finite}) governs the entire intermediate range, with a single all-pairs Mellin formula from rank $500$ and explicit bounds for all ranks $n\ge 1$.
+
+\paragraph{The gap that matters.}
+For a lattice $\Lambda\subset\R^n$ and a sublattice $H\subset\Lambda$ of rank $k\le n/2$, impose the condition
+\begin{equation}\label{eq:gap}
+ X(v):=\frac{\pi |v|^2}{m}\ge q \qquad (v\in\Lambda\setminus H).
+\end{equation}
+There is no condition whatsoever on lengths in $H$. We prove that the total mass outside $H$ is negligible relative to the full lattice for a suitable positive Fourier fixed point $F=\widehat F>0$. In a complementary pair $(j,n-j+1)$, the numbers of permitted independent short vectors on the two sides sum to $(j-1)+(n-j)=n-1$. We can therefore impose~\eqref{eq:gap} on the side with at most $(n-1)/2$ independent short vectors and keep the ordinary translated tail radius on the other side. For the covering radius and for smoothing, we take $H=\{0\}$ on the dual side.
+
+A hole of radius $r$ alone gives no separation $r$ for differences of shifted points: for example, when $L=h\Z\oplus\Z$ and $t=(0,1/2)$, the shifted lattice $L+t$ avoids the ball of radius $1/2$, while the minimum difference between points is $h$ whenever $0<h<1$. Nor does a bound on $\lambda_j(L)$ give a minimum-length bound when $j>1$. Likewise, a simultaneous concentration assumption on two thin shells would itself require proof. Our argument uses neither assumption.
+
+\paragraph{Relation to prior methods.}
+This paper is completely self-contained. It builds conceptually on two prior works of the authors: the Mellin--Fourier kernel method for positive self-reciprocal radial functions and directional Poisson summation~\cite{WP26}, and the crossing-strip analysis, vertical descent, two-point partial Poisson identity, contour deformation, and moving-cutoff scheme developed for the Hermite constant~\cite{PW26}. Crucially, the proof here does not assume that a strict Hermite estimate implies a transference estimate. In particular, the dual atom at the origin can have arbitrarily small relative mass. We replace the dual-atom comparison with a weighted low-energy integral estimate, keep the same analytic tilt during Cauchy reconstruction, and exploit the positive sign of the residues arising from the removed sublattice $H$.
+
+\section{The common profile}\label{sec:profile}
+
+Throughout we use the Fourier transform convention $\widehat g(\xi)=\int_{\R^n}g(x)e^{-2\pi i\langle x,\xi\rangle}\dd x$. For the strip $0\le\Re w\le 1$, define
+\[
+ Z(w)=\frac{w}{1-w}\cot(Tw),\qquad \ell(w)=\log Z(w),\qquad
+ D(w)=\int_0^w v\ell'(v)\dd v,\qquad P(w)=\frac{w}{Z(w)}.
+\]
+The singularities at $0$ and $1$ are removable. The logarithm $\ell$ is real on $[0,1]$ and extends holomorphically to $-1<\Re w<2$, where $Z$ has no zeros or poles. We have
+\begin{equation}\label{eq:Z-identities}
+ \begin{gathered}
+ Z(0)=p,\qquad Z(1)=T,\qquad Z(1-w)=\frac{1}{Z(w)},\\
+ \ell'(w)=\frac{1}{w}+\frac{1}{1-w}-\frac{\pi}{\sin\pi w},\qquad
+ D(w)-D(1-w)=\ell(w),\qquad D'=PZ'.
+ \end{gathered}
+\end{equation}
+The reflection identity for $D$ follows by differentiation and evaluation at $w=1/2$.
+
+On $[0,1]$, the function $P(s)=(1-s)\tan(Ts)$ increases strictly from $0$ to $p$. Indeed, with $t=Tv$,
+\begin{equation}\label{eq:P-deriv}
+ P'(1-v)=\frac{2\int_0^t\sin^2 r\dd r}{\sin^2 t},\qquad
+ \frac{v}{10}\le P'(1-v)\le 3v\qquad (0\le v\le 1),
+\end{equation}
+using $2r/\pi\le\sin r\le r$ on $[0,T]$. For $0\le x\le p$, let $s_x\in[0,1]$ be the unique solution of $P(s_x)=x$, and define
+\begin{equation}\label{eq:B-def}
+ B(x)=
+ \begin{cases}
+ x Z(s_x)-D(s_x)=s_x-D(s_x), & 0\le x\le p,\\
+ 1+\log x, & x\ge p.
+ \end{cases}
+\end{equation}
+Thus $B(0)=0$, $B(p)=1+\log p$, $B'(x)=Z(s_x)$ for $0<x<p$, and $xB'(x)=s_x$ there. For $p/2\le x\le p$,
+\begin{equation}\label{eq:E-bound}
+ 0\le E(x):=B(x)-1-\log x
+ =\int_x^p\frac{1-s_z}{z}\dd z\le 20(p-x)^{3/2}.
+\end{equation}
+Indeed,~\eqref{eq:P-deriv} gives $1-s_z\le\sqrt{20(p-z)}$, and integrating over $[x,p]$ yields~\eqref{eq:E-bound}. We show next that $Z$ is increasing on $[0,1]$, so $B$ is convex on $[0,p]$; in particular $B(x)\le x$ on $[0,p]$ by its endpoint values, and also for $x\ge p$ since $\log x\le x-1$.
+
+\subsection{Analytic properties on the strip}\label{subsec:strip}
+
+Set $A(y)=\tanh(Ty)/y$, with the continuous value $A(0)=T$. Direct computation gives
+\begin{equation}\label{eq:boundary-Z}
+ Z(1+iy)=A(y)(1+iy),\qquad
+ Z(iy)=\frac{y\coth(Ty)}{1+y^2}(1+iy),\qquad
+ \Re D(1+iy)=\log A(y).
+\end{equation}
+For the last identity, differentiate with respect to $y$ using $P(1+iy)=1/A(y)$, and evaluate at $y=0$ using $D(1)=\log T$.
+
+We record the quantitative details of vertical descent because the region near the turning point $w=1$ is used explicitly later. On the closed strip $0\le\Re w\le 1$, we have $\Re Z'>0$, and $\Im Z'>0$ for $y=\Im w>0$. On the right boundary $\Re w=1$ this follows from the increase of $\tanh(Ty)$ and the decrease of $A(y)$. On the left boundary $\Re w=0$, the logarithmic derivatives of the real and imaginary coordinates of $Z(iy)$ for $y>0$ are respectively
+\[
+ \frac{1-y^2}{y(1+y^2)}-\frac{\pi}{\sinh\pi y},\qquad
+ \frac{2}{y(1+y^2)}-\frac{\pi}{\sinh\pi y}.
+\]
+The former is negative, since $\sinh(\pi y)/(\pi y)<(1+y^2)/(1-y^2)$ for $0<y<1$ by termwise comparison of power series. The latter is positive by comparing with the first two terms of the series for $\sinh\pi y$. Applying the harmonic minimum principle to $\Re Z'$ on the strip and to $\Im Z'$ on the upper half-strip---using the Cauchy--Riemann equations, Schwarz reflection, and uniform decay $Z'\to 0$ as $|y|\to\infty$---yields the claimed signs. The real endpoints satisfy $Z'(0)=p$ and $Z'(1)=T$. In particular, $\Re Z>0$ on the closed strip.
+
+For $w=s+iy$ with $0\le s\le 1$ and $y>0$,
+\[
+ \begin{aligned}
+ \Im P(w)&=\frac{(1-s)\sinh\pi y-y\sin\pi s}{\cosh\pi y+\cos\pi s}\ge 0,\\
+ \Re P(w)-P(s)&=\frac{\cosh\pi y-1}{\cosh\pi y+\cos\pi s}
+       \bigl(y\coth(Ty)-P(s)\bigr)>0.
+ \end{aligned}
+\]
+Hence the $y$-derivative of $\Re(D(w)-P(s)Z(w))$ is $-\Im((P(w)-P(s))Z'(w))<0$. For $0<y\le 1$, it satisfies the explicit bound
+\begin{equation}\label{eq:vertical-descent}
+ \frac{\partial}{\partial y}\Re\bigl(D(s+iy)-P(s)Z(s+iy)\bigr)
+ \le -0.003(1-s)y.
+\end{equation}
+Indeed, the left boundary value of $\Re Z'$ is at least $p/(1+y^2)^2$ by $\sinh\pi y\ge\pi y(1+y^2)$, and the right boundary value is $T/\cosh^2(Ty)$; both exceed $0.05$ for $|y|\le 3/2$. On the rectangle $0\le s\le 1$, $|y|\le 3/2$, comparison with the harmonic minorant $0.04\cos(\pi y/3)\cosh(\pi(s-1/2)/3)$ gives $\Re Z'\ge 0.02$ for $|y|\le 1$. Writing $v=1-s$, the numerator of $\Im P(w)$ is at least $2vy(y^2+v^2)$ by keeping the cubic term of $\sinh\pi y$ and integrating $1-\cos r\ge 2r^2/\pi^2$ on $[0,\pi]$. Its denominator is at most $12(y^2+v^2)$. Combining these bounds proves~\eqref{eq:vertical-descent}.
+
+\subsection{The positive comparison function}\label{subsec:comparison-F}
+
+Sections~\ref{sec:finite}--\ref{sec:match} construct a sequence of continuous radial functions $F=F_n:\R^n\to(0,\infty)$, normalized by $F(0)=1$, having the following three properties:
+\begin{itemize}
+\item $F=\widehat F>0$ is radially nonincreasing, with $F(v)=O_n((1+|v|)^{-n-\alpha_n})$ for some $\alpha_n>0$. Thus Poisson summation, including with arbitrary shifts and modulations, holds by absolute convergence of the periodization and of its Fourier series. On any $k$-dimensional linear subspace $V\subset\R^n$, the Fourier transform of the restriction $F|_V$ is the integral of $F$ over perpendicular fibers $w+V^\perp$ by Fourier inversion; it decays as $O_n((1+|v|)^{-k-\alpha_n})$, which also justifies Poisson summation on $V$.
+\item There exist radii $S_n$ with $\pi S_n^2/m\to p$ and error terms $\omega_n\to 0$ such that every full-rank lattice $L\subset\R^n$ and every translate $t\in\R^n$ satisfy
+\begin{equation}\label{eq:tail-F}
+ \sum_{v\in L+t,\ |v|\ge S_n}F(v)\le\omega_n\sum_{v\in L}F(v).
+\end{equation}
+\item Locally uniformly in $0\le X(v)<\infty$,
+\begin{equation}\label{eq:rate-F}
+ F(v)=\exp\{-m B(X(v))+o(m)\}.
+\end{equation}
+\end{itemize}
+Only~\eqref{eq:tail-F} uses the far tail of $F$; we apply~\eqref{eq:rate-F} solely on fixed compact intervals. All occurrences of $o(m)$ in Sections~\ref{sec:norm}--\ref{sec:transference} are uniform over the lattice, sublattice, and rank under consideration. A fixed positive exponent, however small, is fixed before letting $m$ grow.
+
+\section{Relative normalization and the cost of the sublattice}\label{sec:norm}
+
+Suppose~\eqref{eq:gap} holds for a full-rank lattice $\Lambda\subset\R^n$ and a sublattice $H\subset\Lambda$ of rank $k\le n/2$. Put $d=\det\Lambda$, and write $\Theta_J(z)=\sum_{v\in J}e^{-\pi z|v|^2}$ for $\Re z>0$. Define
+\[
+ h=\Theta_H,\qquad f=\Theta_\Lambda-h,\qquad G=d^{-1}\Theta_{\Lambda^*},
+ \qquad R(t)=t^m f(t),\qquad M=\sup_{t>0}R(t).
+\]
+By Poisson summation,
+\[
+ G(z)=z^{-m}\{h(1/z)+f(1/z)\},
+\]
+where $z^{-m}$ uses the principal branch real on $(0,\infty)$. We have $0<M<\infty$, since $R(t)\le G(1/t)$ for small $t>0$ while~\eqref{eq:gap} yields exponential decay as $t\to\infty$. Set
+\[
+ U=\sum_{v\in\Lambda} F(v)=d^{-1}\sum_{w\in\Lambda^*}F(w),\qquad N=U+M.
+\]
+The Poisson equality defining $U$ is essential; neither $M$ nor $U$ is assumed comparable to the mass of a single lattice point. Write $\dd\nu(x)$ for the discrete measure $d^{-1}\sum_{w\in\Lambda^*}\delta_{X(w)}$ and $\dd\beta(x)=\sum_{v\in H}\delta_{X(v)}$. Note that the factor $d^{-1}$ is already included in $\dd\nu$.
+
+For either measure $\xi\in\{\nu,\beta\}$,
+\begin{equation}\label{eq:energy-U}
+ \int_{[0,2]} e^{-m B(x)}\dd\xi(x)\le U e^{o(m)},\qquad
+ \Theta_\Lambda(1)=G(1)\le U e^{o(m)}.
+\end{equation}
+Indeed,~\eqref{eq:rate-F} yields the first inequality directly, as well as the second for the contribution of $X(v)\le 2$ because $B(x)\le x$. The remaining Gaussian mass with $X(v)>2$ is at most $e^{-m}\Theta_\Lambda(1/2)\le (2/e)^m\Theta_\Lambda(1)$ by Poisson summation, which proves the second inequality by absorption.
+
+For every $a>0$,
+\begin{equation}\label{eq:high-energy}
+ \begin{split}
+ a^m\int_{[1,\infty)} e^{-m a x}\dd\nu(x)&\le G(1),\\
+ a^m\int_{[1,\infty)} e^{-m a x}\dd\beta(x)&\le e^{-0.15m} h(1).
+ \end{split}
+\end{equation}
+In the first inequality, use Poisson summation for $a\le 1$ and $a e^{1-a}\le 1$ for $a\ge 1$. In the second, Poisson summation in the $k$-dimensional span of $H$ gives $h(a)\le a^{-k/2}h(1)$ for $a\le 1$. When $a\le 1/2$, this saves $a^{m-k/2}\le 2^{-m/2}$. When $a\ge 1/2$, extract the exponential at $1/2$ and observe that $\log a-a+1/2+(\log 2)/2<-0.15$.
+
+\paragraph{Rank saving.}
+Let $x_b=P(0.52)$. Then, for all sufficiently large $m$,
+\begin{equation}\label{eq:rank-saving}
+ \int_{[x_b,1]} e^{-m B(x)}\dd\beta(x)\le e^{-0.00008m} U.
+\end{equation}
+Indeed, the Fourier transform of the restriction of $F$ to the span $V$ of $H$ is $\int_{V^\perp}F(w+y)\dd y$, which is nonnegative and radially nonincreasing. Consequently, for any $\rho>1$, Poisson summation on $V$ yields $\sum_{v\in H} F(v/\sqrt\rho)\le\rho^{k/2}\sum_{v\in H} F(v)$. Take $\rho=1.01$. For $x_b\le x\le 1$, we have $x/\rho\ge P(0.51)$ and $zB'(z)\ge 0.51$ throughout $[x/\rho,x]$, including the interval above $p$ where $zB'(z)=1$. Thus
+\[
+ B(x)-B(x/\rho)\ge 0.51\log\rho.
+\]
+Applying~\eqref{eq:rate-F} and $k/2\le m/2$, the net exponential gain per $m$ is $0.01\log(1.01)>0.00008$. The case $k=0$ is immediate.
+
+Finally, the gap~\eqref{eq:gap} implies that, with $I_+(v)=0$ for $v\le 1$ and $I_+(v)=v-1-\log v$ for $v>1$,
+\begin{equation}\label{eq:gap-attenuation}
+ a^m |f(a+ib)|\le M\exp(-m I_+(qa)) \qquad (a>0,\ b\in\R).
+\end{equation}
+For $a>1/q$, compare with $f(1/q)$ and extract the extra exponential factor $e^{-m q(a-1/q)}$; for $a\le 1/q$, use the definition of $M$. Bounding via $M$ avoids paying for a pointwise comparison of the Gaussian to $F$ just below $p$.
+
+\section{Complex cancellation without a minimum difference hypothesis}\label{sec:arc}
+
+\begin{lemma}[Complex arc cancellation]\label{lem:arc}
+For $0<a<0.482$ and $0.996<|b|<0.9982$, and for all sufficiently large $m$,
+\begin{equation}\label{eq:arc-bound}
+ a^m |f(a+ib)|\le N\exp(-6\cdot 10^{-8}m).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By complex conjugation we may assume $b>0$. Set $s=a/2$, $\lambda=1/(2a)$, and $\Theta=\Theta_\Lambda(1)$. We use the partial Poisson identity
+\begin{equation}\label{eq:partial-poisson}
+ a^{2m}|\Theta_\Lambda(a+ib)|^2
+ =\frac{s^m}{d}\sum_{v\in\Lambda,\ w\in\Lambda^*}
+ (-1)^{\langle v,w\rangle}
+ e^{-\pi s|v|^2-\pi\lambda |w-bv|^2}.
+\end{equation}
+To verify~\eqref{eq:partial-poisson}, expand $|\Theta_\Lambda(a+ib)|^2=\sum_{x,y\in\Lambda}e^{-\pi a(|x|^2+|y|^2)-\pi ib(|x|^2-|y|^2)}$, substitute the difference $v=x-y\in\Lambda$ and midpoint $y+v/2$, and apply Poisson summation to the inner sum over $y\in\Lambda$; the translation by $v/2$ produces the parity sign $(-1)^{\langle v,w\rangle}$, and the resulting series converges absolutely by positive definiteness.
+
+Take absolute values term by term in~\eqref{eq:partial-poisson}. Recall that for any lattice $J$, a Gaussian sum $\sum_{x\in J+z}e^{-\pi c|x|^2}$ is maximized at $z=0$ by nonnegativity of its Fourier coefficients. Choose $r^2=1.2m/\pi$, $\Delta=0.0017$, and $b_0=b+\Delta$, and partition the pairs $(v,w)\in\Lambda\times\Lambda^*$ into three classes:
+\begin{itemize}
+\item \emph{Small $|v|\le r$.} There are at most $e^{1.2m}\Theta$ vectors $v\in\Lambda$ with $|v|\le r$. For each fixed $v$, the normalized inner Gaussian sum over $w\in\Lambda^*$ (including the factor $d^{-1}$) is at most $G(\lambda)\le\Theta$ since $\lambda>1$. Hence this contribution is at most $(s e^{1.2})^m\Theta^2$.
+\item \emph{Large $|v|>r$ with $|w-bv|<\Delta r$.} Fix $w\in\Lambda^*$. Any contributing $v\in\Lambda$ satisfies $|v-w/b|<(\Delta/b)r$, so the number of such $v$ is bounded by
+\[
+ e^{1.2m(\Delta/b)^2}\sum_{v\in\Lambda} e^{-\pi|v-w/b|^2}
+ \le e^{1.2m(\Delta/b)^2}\Theta.
+\]
+Furthermore $|w|\le b|v|+\Delta r\le b_0|v|$, so dropping the second Gaussian in~\eqref{eq:partial-poisson} leaves $e^{-\pi s|v|^2}\le e^{-\pi (s/b_0^2)|w|^2}$. Since $s/b_0^2<1$, Poisson summation gives $s^m G(s/b_0^2)=b_0^{2m}\Theta_\Lambda(b_0^2/s)\le b_0^{2m}\Theta$. This part is therefore at most $(b_0^2 e^{1.2(\Delta/b)^2})^m\Theta^2$.
+\item \emph{Large $|v|>r$ with $|w-bv|\ge\Delta r$.} Extract $\exp(-1.2m(\lambda-1)\Delta^2)$ from the second Gaussian, leaving $e^{-\pi|w-bv|^2}$ whose shifted sum over $w\in\Lambda^*$ is at most $d\Theta$. The remaining sum over $v\in\Lambda$ satisfies $s^m\Theta_\Lambda(s)\le\Theta$. Thus this part is at most $e^{-1.28\cdot 10^{-7}m}\Theta^2$.
+\end{itemize}
+On the parameter range $0<a<0.482$, $0.996<b<0.9982$, the first two exponential bases satisfy $s e^{1.2}<0.81$ and $b_0^2 e^{1.2(\Delta/b)^2}<0.9999$, while $1.2(\lambda-1)\Delta^2>1.28\cdot 10^{-7}$. Finally, for the removed sublattice $H$,
+\[
+ a^m|h(a+ib)|\le a^m h(a)\le a^{m-k/2}h(1)\le a^{m/2}\Theta.
+\]
+Taking the square root of the bound for~\eqref{eq:partial-poisson}, subtracting $h(a+ib)$ via the triangle inequality, and applying~\eqref{eq:energy-U} yields~\eqref{eq:arc-bound}. Note that using the Gaussian multiplicity estimate in the second case, rather than uniqueness of $v$ for a given $w$, accommodates arbitrarily short vectors in $\Lambda$.
+\end{proof}
+
+\section{An explicit tilt and quantitative strip estimates}\label{sec:tilt}
+
+We require a holomorphic tilt with positive real derivative at $0$, negative real part on most of the left boundary $\Re w=0$, and a strict negative sign on a substantial real interval in order to control the sublattice $H$. Averaging a pair of cotangents along a short vertical arc keeps the peak bounded independently of the small horizontal offset. Set
+\[
+ \alpha=10^{-9},\qquad K_*=\frac{13}{4},\qquad a_*=2.08,\qquad b_*=2.22,
+ \qquad \mathcal A=\{y\in\R:2.07\le |y|\le 2.23\}.
+\]
+Define the holomorphic functions
+\begin{gather*}
+ J(w)=\frac12\int_{a_*}^{b_*}
+      \bigl[\cot(T(w+\alpha+iv))+\cot(T(w+\alpha-iv))\bigr]\dd v,\\
+ \psi(w)=-K_* w+\frac{w^2}{1+w}+M_*(J(w)-J(0)),
+\end{gather*}
+where $M_*=(K_*+1)/J'(0)$. Both $J$ and $\psi$ extend holomorphically to a neighborhood of the enlarged strip $-\alpha/2\le\Re w\le 1+\alpha/2$, are real on its real segment, and satisfy $\psi(0)=0$ and $\psi'(0)=1$.
+
+For real $s$,
+\[
+ J(s)=\int_{a_*}^{b_*}\frac{\sin(\pi(s+\alpha))}
+             {\cosh(\pi v)-\cos(\pi(s+\alpha))}\dd v.
+\]
+Write $I_*=\coth(Ta_*)-\coth(Tb_*)=\int_{a_*}^{b_*}\frac{\pi}{\cosh(\pi v)-1}\dd v$. Then $0.00103<I_*<0.00104$ and $0.99999\,I_*\le J'(0)\le I_*$. Indeed, with $C=\cosh(\pi v)>300$ and $d=\cos(\pi\alpha)$, the ratio of the derivative integrand of $J'(0)$ to that of $I_*$ is $(Cd-1)(C-1)/(C-d)^2$, and $1-d\le(\pi\alpha)^2/2$. In particular, $0<M_*<4200$.
+
+\begin{lemma}[Sign and derivative bounds for $\psi$]\label{lem:psi}
+The tilt $\psi$ satisfies
+\begin{align}
+ \Re\psi(1+iy)&\le -2.75\quad (y\in\R), &
+ \psi(s)&\le -0.04\quad (0.48\le s\le 1), \label{eq:psi-right}\\
+ \Re\psi(iy)&\le -0.45y^2\quad (|y|\le 1), &
+ \Re\psi(-\epsilon+iy)&\le -0.45\quad (|y|\ge 1,\ y\notin\mathcal A). \label{eq:psi-left}
+\end{align}
+Moreover, on the enlarged strip $-\alpha/2\le\Re w\le 1+\alpha/2$,
+\begin{equation}\label{eq:psi-deriv}
+ \begin{gathered}
+ |\Re\psi(w)|\le 4300,\qquad |\psi'(s)|\le 10\quad (s\in\R),\\
+ |\psi''(w)|\le 1000,\qquad |\psi^{(3)}(w)|\le 10^6\quad (|\Im w|\le 1).
+ \end{gathered}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+On the right edge $\Re w=1$, each cotangent in $J$ has nonpositive real part, and $w^2/(1+w)=w-1+1/(1+w)$ has real part at most $1/2$, giving the first bound in~\eqref{eq:psi-right}. On the real interval $[0.48,1]$, the rational and linear terms together decrease, while $M_*(J(s)-J(0))\le M_* J(s)$ and $J(s)\le I_*/\pi$; hence
+\[
+ \psi(s)\le -0.48K_*+\frac{0.48^2}{1.48}+\frac{K_*+1}{0.99999\pi}<-0.04.
+\]
+For the second estimate in~\eqref{eq:psi-left}, both distances $|y\pm v|$ exceed $0.01$ when $y\notin\mathcal A$ and $v\in[a_*,b_*]$, so the real cotangent integrands are at most $\pi\alpha/(\cosh(\pi/100)-1)$. Even multiplied by $4200(b_*-a_*)$ this is below $0.005$, while the rational term has real part at most $-1/2$ for $|y|\ge 1$ and $-K_*(-\epsilon)$ is negligible. For the first estimate in~\eqref{eq:psi-left}, $\Re J(iy)$ is the average of $\sin(\pi\alpha)/(\cosh(\pi(y\pm v))-\cos(\pi\alpha))$ over $v\in[a_*,b_*]$. Since $\cosh(1.08\pi)>14$, the absolute second derivative of $M_*\Re J(iy)$ for $|y|\le 1$ is bounded by
+\[
+ 4200(b_*-a_*)\pi^3\alpha\left(\frac{14}{13^2}+\frac{2\cdot 14^2}{13^3}\right)<0.01.
+\]
+Evenness and subtraction at $y=0$ give the first bound in~\eqref{eq:psi-left}.
+
+For the global bound in~\eqref{eq:psi-deriv}, put $h_0=\Re w+\alpha\in(0,2)$. The kernel $\sin(\pi h_0)/(\cosh(\pi t)-\cos(\pi h_0))$ has constant sign and integral $2(1-h_0)$ on $\R$ via $u=e^{\pi t}$. In $\Re J$ it is integrated over two disjoint intervals with factor $1/2$, so $|\Re J|\le 1$ and $M_* J(0)\le M_*\alpha I_*<10^{-7}$. On the real line, $|J'(s)|\le I_*$, yielding $|\psi'(s)|\le K_*+2+M_*I_*<10$. For $|\Im w|\le 1$, the shifted sine moduli are at least $\sinh(1.08T)$ and the cotangents have modulus at most $\coth(1.08T)$; differentiation gives
+\[
+ |\psi''(w)|\le 3+4200(b_*-a_*)\frac{2T^2\coth(1.08T)}{\sinh^2(1.08T)}<1000,
+\]
+and one further derivative gives $|\psi^{(3)}(w)|\le 10^6$. The first derivative $\psi'$ is also globally bounded on this fixed enlarged strip by separation from the poles.
+\end{proof}
+
+\subsection{Quantitative strip estimates}\label{subsec:quant-strip}
+
+For $|u|\le 10^{-5}$, define
+\[
+ a_u(y)=\Re Z(1+u-iy),\qquad
+ J_u^\circ(y)=\Re D(1+u-iy)-\log a_u(y),
+\]
+where the superscript distinguishes this real-valued cost from the cotangent average $J(w)$.
+
+\begin{lemma}[Taylor matching along the edge]\label{lem:J-circ}
+The function $J_u^\circ(y)$ satisfies
+\begin{equation}\label{eq:J-circ}
+ \begin{gathered}
+ J_0^\circ(y)=\left.\partial_u J_u^\circ(y)\right|_{u=0}=0,\qquad
+ J_\epsilon^\circ(y)\le 10^{10}\epsilon^2\quad (y\in\R),\\
+ J_\epsilon^\circ(y)\le 0.501\epsilon^2\qquad (|y|\le 1).
+ \end{gathered}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+The matching $J_0^\circ(y)=\partial_u J_0^\circ(y)=0$ follows from~\eqref{eq:boundary-Z} and $P(1-iy)=1/A(y)$. For the second derivative at $u=0$, note that $D'=PZ'$ cancels the second derivative of $Z$ in the logarithm along $\Re w=1$, leaving $\Re(P'Z')+(\Re Z'/A)^2$; using~\eqref{eq:boundary-Z} gives
+\[
+ \left.\partial_u^2 J_u^\circ(y)\right|_{u=0}
+ =\frac{A'(y)^2+(A(y)+yA'(y))^2}{A(y)^2}
+ =z^2+\frac{(1-z)^2}{y^2}\le 1,\qquad z=\frac{\pi y}{\sinh\pi y},
+\]
+with the continuous value $1$ at $y=0$. The final inequality is equivalent to $(1-z)/(1+z)\le y^2$, which follows from the same series comparison for $\sinh(\pi y)$ used in Section~\ref{subsec:strip}.
+
+For the Taylor remainders, observe that on $-1/4\le\Re w\le 5/4$ we have $|Z|,|1/Z|\le 10$: for $|y|\le 1$, write $Z(w)=S(1-w)/S(w)$ with $S(w)=\sin(Tw)/w$, and note $0.7\le |S|\le T\cosh T<4$ by the sine modulus and cosine integral; for $|y|\ge 1$, use the cotangent formula directly. On $-1/8\le\Re w\le 9/8$, Cauchy's inequality gives $|Z'|\le 80$, and $|D'|\le 2\cdot 10^4$ by~\eqref{eq:Z-identities} up to height $5$ and $D'=1/(1-w)-\pi w/\sin(\pi w)$ thereafter. On the smaller strip $-10^{-5}\le\Re w\le 1+10^{-5}$, Cauchy disks of radius $1/5$ for $Z$ and $1/16$ for $D'$ give
+\[
+ |Z'|\le 50,\quad |Z''|\le 500,\quad |Z^{(3)}|\le 7500,\quad
+ |D''|\le 320\,000,\quad |D^{(3)}|\le 1.024\cdot 10^7.
+\]
+At $|y|\ge 5$ on this strip we also have
+\[
+ \Re Z\ge\frac{1}{3|y|},\qquad |Z'|\le\frac{10}{y^2},\qquad |Z''|\le\frac{100}{y^2},
+\]
+by replacing $\cot(Tw)$ with $-i\sgn(y)$ with geometric-series errors at most $3,10,30$ times $e^{-\pi|y|}$ in orders $0,1,2$. Up to height $5$ on the original strip, $\Re Z\ge p/(1+y^2)$ by~\eqref{eq:boundary-Z} and $\Re Z'>0$, which remains above $0.02$ on the $10^{-5}$-enlargement. Thus $|\partial_u^2 J_u^\circ|\le |D''|+|Z''|/a_u+|Z'|^2/a_u^2\le 10^{10}$ globally. When $|y|\le 1$, we have $a_u\ge A(1)-50\cdot 10^{-5}>0.9$, so
+\[
+ |\partial_u^3 J_u^\circ|\le |D^{(3)}|+\frac{7500}{0.9}
+ +\frac{3\cdot 500\cdot 50}{0.9^2}+\frac{2\cdot 50^3}{0.9^3}<2\cdot 10^7.
+\]
+Taylor's theorem at $u=0$ proves~\eqref{eq:J-circ}.
+\end{proof}
+
+These bounds also justify all contour shifts below: for fixed $m$ on horizontal segments, the theta sums have at most polynomial growth by real Poisson bounds, $\Re D$ differs from $\log A(y)$ by a bounded quantity, and the Gaussian window $W(w)=e^{w^2}$ decays like $e^{-y^2}$.
+
+\section{The displaced contour and the removed sublattice}\label{sec:contour}
+
+Write $\int_{(s)}$ for the upward vertical line integral along $\Re w=s$ \emph{including} the factor $1/(2\pi i)$. Define
+\[
+ \Phi_x(w)=D(w)+\epsilon\psi(w)-xZ(w),\qquad
+ K(x)=\int_{(1)} W(w)e^{m\Phi_x(w)}\dd w,
+\]
+\[
+ \mathcal H(w)=W(w)e^{m(D(1-w)+\epsilon\psi(w))} f(Z(1-w)).
+\]
+By~\eqref{eq:Z-identities} and Poisson summation,
+\begin{equation}\label{eq:H-split}
+ \mathcal H(w)
+ =W(w)e^{m(D(w)+\epsilon\psi(w))}G(Z(w))
+  -W(w)e^{m(D(1-w)+\epsilon\psi(w))}h(Z(1-w)).
+\end{equation}
+In particular, the left-hand side involves only the vectors in $\Lambda\setminus H$ satisfying the gap~\eqref{eq:gap}.
+
+\subsection{Estimate on the left line}\label{subsec:left}
+
+\begin{lemma}[Displaced left-edge bound]\label{lem:left}
+For all sufficiently large $m$ and all $y\in\R$,
+\begin{equation}\label{eq:left-bound}
+ |\mathcal H(-\epsilon+iy)|
+ \le |W(-\epsilon+iy)|\,N e^{-0.58m\epsilon^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We divide into three height regimes. First, for $y\in\mathcal A$,~\eqref{eq:boundary-Z} gives $a_0(y)<0.4817$ and $0.997<|\Im Z(1-iy)|<0.99819$. Shifting horizontally by $\epsilon$ moves $Z$ by at most $50\epsilon$, keeping $Z(1+\epsilon-iy)$ strictly inside the domain of Lemma~\ref{lem:arc}. Combining~\eqref{eq:arc-bound},~\eqref{eq:psi-deriv}, and~\eqref{eq:J-circ} yields an exponent per $m$ at most $10^{10}\epsilon^2+4300\epsilon-6\cdot 10^{-8}<-10^{-8}<-0.58\epsilon^2$.
+
+Second, for $|y|\ge 1$ with $y\notin\mathcal A$, applying~\eqref{eq:gap-attenuation},~\eqref{eq:psi-left}, and~\eqref{eq:J-circ} gives a cost per $m$ at most $10^{10}\epsilon^2-0.45\epsilon<-0.58\epsilon^2$.
+
+Third, for $|y|\le 1$, using~\eqref{eq:psi-deriv}, reality of $\psi$ on $\R$, and $\psi'(0)=1$ gives $\Re\psi'(-u+iy)\ge 1-10^7(\epsilon+y^2)$ for $0\le u\le\epsilon$. Integrating over $u\in[0,\epsilon]$ and applying~\eqref{eq:psi-left} and~\eqref{eq:J-circ} yields
+\[
+ J_\epsilon^\circ(y)+\epsilon\Re\psi(-\epsilon+iy)
+ \le -0.498\epsilon^2-0.448\epsilon y^2.
+\]
+If $y^2\ge\epsilon/4$, this already drops below $-0.58\epsilon^2$. Otherwise $y^2<\epsilon/4$: then $A(y)\ge T(1-y^2)$ by $\tanh t\ge t-t^3/3$, and $\Re Z'(1+u-iy)\ge 0.99T$ by $|Z''|\le 500$, so $a_\epsilon(y)\ge T(1+0.74\epsilon)$ and hence $qa_\epsilon(y)\ge 1+0.5\epsilon$. In~\eqref{eq:gap-attenuation}, the gap saves at least $I_+(1+0.5\epsilon)\ge (0.5\epsilon)^2/(2(1+0.5\epsilon))>0.1\epsilon^2$, bringing the total exponent below $-0.58\epsilon^2$.
+\end{proof}
+
+\subsection{Estimate for the subtracted sublattice term}\label{subsec:sublattice}
+
+Let $B_H(w)=W(w)e^{m(D(1-w)+\epsilon\psi(w))}h(Z(1-w))$ denote the second term on the right of~\eqref{eq:H-split} before its minus sign.
+
+\begin{lemma}[Subtracted sublattice bound]\label{lem:sublattice}
+Uniformly for $0\le u\le 0.6$ and all sufficiently large $m$,
+\begin{equation}\label{eq:BH-bounds}
+ \left|\int_{(1)} B_H(w)\dd w\right|\le U e^{-0.02m\epsilon},\qquad
+ -\Re\int_{(1)}\frac{B_H(w)}{w-u}\dd w\le U e^{-0.02m\epsilon}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Treat one energy $x=X(v)$ at a time in $h(Z(1-w))=\int e^{-mxZ(1-w)}\dd\beta(x)$.
+\begin{itemize}
+\item For $x\le x_b=P(0.52)$, shift the contour to $\Re w=1-s_x$. The untilted real exponent attains its maximum $-B(x)$ at $y=0$ by vertical descent. For $|y|\le 1$,~\eqref{eq:vertical-descent} implies that it drops by at least $0.0007y^2$ because $s_x\le 0.52$. Since $1-s_x\ge 0.48$,~\eqref{eq:psi-right} gives $\psi(1-s_x)\le -0.04$, and~\eqref{eq:psi-deriv} bounds the tilt's increase by $500\epsilon y^2$. For $|y|>1$, the unperturbed drop is at least $0.0007$, which overwhelms the global tilt bound $4300\epsilon$. Thus the total exponent is at most $-B(x)-0.04\epsilon$.
+\item For $x_b<x<1$, shift to $\Re w=1-s_x$ when $x\le p$ and to $\Re w=0$ when $x>p$. The untilted bound is again $-B(x)$, using $\log A(y)-xA(y)\le -1-\log x$ when $x>p$. The global tilt perturbation $4300\epsilon$ is absorbed by the rank-saving estimate~\eqref{eq:rank-saving}.
+\item For $x\ge 1$, shift the entire high-energy sum to $\Re w=-\epsilon$ and apply the second bound of~\eqref{eq:high-energy} with $a=a_\epsilon(y)$, together with~\eqref{eq:psi-deriv} and~\eqref{eq:J-circ}.
+\end{itemize}
+For the Cauchy integral containing $1/(w-u)$, displace each chosen line for $x<1$ by $1/m$ away from $u$ (to the right in case of equality, capping at $1$ on the right). For large $m$ the distance to $u$ is at least $1/m$, while the real exponent before multiplication by $m$ changes by $O(1/m)$ by the bounded derivative of the integrand. Whenever the contour crosses the pole at $w=u$, the residue $W(u)e^{m(D(1-u)+\epsilon\psi(u)-xZ(1-u))}$ is strictly positive and real, so its contribution \emph{after the minus sign} in $-\Re\int_{(1)}B_H(w)/(w-u)\dd w$ is nonpositive and can be dropped. The line $\Re w=-\epsilon$ for $x\ge 1$ lies at distance at least $\epsilon$ from $u$. Summing over $x$ using~\eqref{eq:energy-U}--\eqref{eq:rank-saving} and absorbing polynomial factors into the spare exponent proves~\eqref{eq:BH-bounds}. (One may first truncate to finite energy cutoffs; on the initial and final lines the absolute integrals of the infinite tails are finite by Poisson bounds and the Gaussian decay of $W$, and the residues at $u$ sum absolutely.)
+\end{proof}
+
+\section{A positive low-energy integral}\label{sec:low}
+
+Write $x_c=p-6\cdot 10^{-9}$. Shifting $\mathcal H$ from $\Re w=1$ to $\Re w=-\epsilon$ in~\eqref{eq:H-split} and applying~\eqref{eq:left-bound} and~\eqref{eq:BH-bounds} gives
+\begin{equation}\label{eq:K-total}
+ \left|\int_{[0,\infty)} K(x)\dd\nu(x)\right|\le N e^{-0.57m\epsilon^2}.
+\end{equation}
+The interchange of integration and summation on $\Re w=1$ is justified by~\eqref{eq:boundary-Z},~\eqref{eq:energy-U},~\eqref{eq:high-energy}, and the Gaussian decay of $W$. For the high-energy tail $x\ge x_c$, we have the stronger absolute-integrand bound
+\begin{equation}\label{eq:high-part}
+ \int_{[x_c,\infty)}\int_\R
+ \bigl|W(1+iy)e^{m\Phi_x(1+iy)}\bigr|\frac{\dd y}{2\pi}\dd\nu(x)
+ \le U e^{-m\epsilon}.
+\end{equation}
+Indeed, $\log A(y)-xA(y)\le -1-\log x$ on $[x_c,1]$, and~\eqref{eq:E-bound} costs at most $20(6\cdot 10^{-9})^{3/2}<\epsilon$ in the exponent there; applying~\eqref{eq:energy-U} on $[x_c,1]$,~\eqref{eq:high-energy} on $[1,\infty)$, and the right-edge tilt gain $2.75\epsilon$ from~\eqref{eq:psi-right} yields~\eqref{eq:high-part}.
+
+\subsection{The tilted saddles, uniformly including zero}\label{subsec:saddles}
+
+For $0\le x\le x_c$, the tilted saddle equation is
+\[
+ P_\epsilon(s)=x,\qquad P_\epsilon(s)=P(s)+\epsilon\frac{\psi'(s)}{Z'(s)}.
+\]
+We claim it admits a unique solution $\sigma_x\in[-2\epsilon,1-10^{-4}]$. Indeed, $Z'(s)>1/2$ throughout this interval: on $[0,1]$, the integral representation for $\ell'(s)$ in Section~\ref{sec:tail-radii} has its minimum $4-\pi$ at $s=1/2$ by symmetry and convexity, so $Z'(s)\ge p(4-\pi)>1/2$, while $Z'(0)=p$ and $|Z''|\le 500$ handle the short extension $[-2\epsilon,0]$. On the short enlargement up to height $1$, $|P|\le 30$ and Cauchy's inequalities with radius $1/16$ yield $|P'|,|P''|\le 10^5$. At the left endpoint, $|P(-2\epsilon)+2T\epsilon|\le 2\cdot 10^5\epsilon^2$ and $\psi'(-2\epsilon)/Z'(-2\epsilon)\le 1.1T$, so $P_\epsilon(-2\epsilon)<0$. At $s_+=1-10^{-4}$, we have $Z'(s_+)>1$ by $Z'(1)=T$ and $|Z''|\le 500$, while~\eqref{eq:P-deriv} with $0.99t\le\sin t\le t$ gives $P'(1-v)\le 1.1v$ for $0\le v\le 10^{-4}$; hence
+\[
+ P_\epsilon(s_+)\ge p-0.55\cdot 10^{-8}-10\epsilon>x_c.
+\]
+
+For each $s\in[-2\epsilon,s_+]$, put $x=P_\epsilon(s)$. For $0<y\le 1$, the perturbation to the vertical derivative in~\eqref{eq:vertical-descent} from the tilt and the energy shift $|x-P(s)|\le 20\epsilon$ is at most
+\[
+ \epsilon y(1000+20\cdot 500)=1.1\cdot 10^{-7}y,
+\]
+because the imaginary parts of the derivatives vanish at $y=0$. For $s\ge 0$, the unperturbed derivative is at most $-3\cdot 10^{-7}y$. For $s<0$, compare the untilted derivative with that at $s=0$ (which is at most $-0.003y$), varying the energy $P(s)$ as well; the additional cost is at most $2\epsilon\cdot 7\cdot 10^7 y$ since $|D^{(3)}|+|P'||Z''|+|P||Z^{(3)}|\le 7\cdot 10^7$. In both cases the tilted vertical derivative is at most $-10^{-7}y$, which proves $\Phi_{P_\epsilon(s)}''(s)=Z'(s)P_\epsilon'(s)\ge 10^{-7}$, establishing uniqueness and continuity of $\sigma_x$.
+
+For $|y|\ge 1$: when $s\ge 0$, the untilted vertical drop at $s$ is at least $1.5\cdot 10^{-7}$ by~\eqref{eq:vertical-descent} and strict descent, while changing the energy and adding the tilt costs at most $(20\cdot 20+2\cdot 4300)\epsilon$; when $s<0$, comparing with the untilted drop at $s=0$ (at least $0.0015$), the real coordinate moves by at most $2\epsilon$, the energy by at most $(20+2\cdot 10^5)\epsilon$, and using $|D'|\le 2\cdot 10^4$, $|Z|\le 10$, $|Z'|\le 50$, and~\eqref{eq:psi-deriv} shows the change is below $0.0001$. In both cases a uniform positive vertical drop remains.
+
+Shifting the contour for $K(x)$ to the saddle line $\Re w=\sigma_x$ and putting $A_x=\Phi_x(\sigma_x)$, standard steepest descent yields uniformly for $x\in[0,x_c]$
+\begin{equation}\label{eq:K-saddle}
+ K(x)=\frac{W(\sigma_x)e^{m A_x}}
+          {\sqrt{2\pi m\Phi_x''(\sigma_x)}}(1+o(1))>0
+\end{equation}
+for all sufficiently large $m$. Indeed, on $|y|\le 1$ the modulus after factoring out $e^{mA_x}$ is bounded by a constant times $e^{-m(10^{-7})y^2/2}$; for bounded $\sqrt m\,y$, the quadratic Taylor expansion in the exponent has remainder $O(m|y|^3)$ uniformly by compactness; truncation after $z=\sqrt m\,y$ together with the uniform positive drop on $|y|\ge 1$ gives~\eqref{eq:K-saddle}. The upward contour orientation gives the positive sign and Schwarz reflection ensures reality.
+
+Combining~\eqref{eq:K-total},~\eqref{eq:high-part}, and~\eqref{eq:K-saddle} yields the key weighted low-energy estimate
+\begin{equation}\label{eq:low-energy}
+ \boxed{\displaystyle\int_{[0,x_c)} e^{m A_x}\dd\nu(x)
+ \le N e^{-0.56m\epsilon^2}.}
+\end{equation}
+Retaining the entire low-energy interval $[0,x_c)$, rather than isolating only the dual atom at $x=0$, is essential because the dual atom may have arbitrarily small mass relative to $U$.
+
+\section{Reconstruction with the same tilt}\label{sec:recon}
+
+On $[-2\epsilon,1]$, the real exponent without the energy term satisfies the lower bound
+\begin{equation}\label{eq:tilt-lower}
+ D(s)+\epsilon\psi(s)\ge
+ \begin{cases}
+ -0.501\epsilon^2, & -2\epsilon\le s<0,\\
+ 0, & 0\le s\le 1.
+ \end{cases}
+\end{equation}
+Indeed, for negative $s\in[-2\epsilon,0)$, Taylor's theorem at $0$ gives $D(s)+\epsilon\psi(s)=s^2/2+\epsilon s+O(\epsilon^3)$ with error at most $2\cdot 10^7\epsilon^3$ by the bounds on $D^{(3)}$ and $\psi''$. For $0\le s\le 10^{-3}$, $\psi(s)\ge s-500s^2\ge 0$ while $D(s)\ge 0$; for $10^{-3}\le s\le 1$, integrating $sZ'(s)/Z(s)$ gives $D(s)\ge s^2/8$ whereas $|\epsilon\psi(s)|\le 10\epsilon s$. This proves~\eqref{eq:tilt-lower}.
+
+Take any $u\in[0,0.6]$ and set $t=1/Z(u)\in[t_2,T]$, where $t_2=1/Z(0.6)<1$. At $w=u$, the identity $D(1-u)=D(u)-\ell(u)$ and~\eqref{eq:tilt-lower} give
+\[
+ \mathcal H(u)=W(u)e^{m(D(u)+\epsilon\psi(u))}R(t)\ge R(t).
+\]
+Apply Cauchy's integral formula to $\mathcal H$ between $\Re w=-\epsilon$ and $\Re w=1$:
+\[
+ \mathcal H(u)=\int_{(1)}\frac{\mathcal H(w)}{w-u}\dd w-\int_{(-\epsilon)}\frac{\mathcal H(w)}{w-u}\dd w.
+\]
+The left integral costs at most a fixed multiple of~\eqref{eq:left-bound} since $|w-u|\ge\epsilon$. On the right line, expand $\mathcal H$ via~\eqref{eq:H-split}: the subtracted sublattice term has real part bounded above by~\eqref{eq:BH-bounds}, and the high-energy part $x\ge x_c$ is bounded by~\eqref{eq:high-part} using $|1+iy-u|\ge 0.4$.
+
+For each low energy $x\in[0,x_c)$, deform its individual integral along $\Re w=1$ to the vertical line $\Re w=\sigma_x-1/m$ if $\sigma_x<u$, and to $\Re w=\sigma_x+1/m$ if $\sigma_x\ge u$. These lines remain in the domain of analyticity for large $m$, with $|w-u|\ge 1/m$. Comparing with the saddle line $\Re w=\sigma_x$ via bounded first derivatives and vertical descent bounds the shifted integral in absolute value by $O(m)e^{mA_x}$ uniformly. The pole at $w=u$ is crossed if and only if $\sigma_x<u$, contributing the residue
+\[
+ W(u)e^{m(D(u)+\epsilon\psi(u))}e^{-mxZ(u)}.
+\]
+After dividing by the common positive prefactor $W(u)e^{m(D(u)+\epsilon\psi(u))}$, this residue is bounded by
+\begin{equation}\label{eq:residue-bound}
+ e^{-mxZ(u)}\le e^{m(A_x+0.501\epsilon^2)},
+\end{equation}
+because $Z(\sigma_x)<Z(u)$ (since $Z$ increases on $[-2\epsilon,1]$), $x\ge 0$, and~\eqref{eq:tilt-lower} applies at $\sigma_x$. At equality $\sigma_x=u$, the contour shifts to the right of $u$ and no residue is picked up. Keeping the same tilt throughout reconstruction is crucial: an untilted reconstruction would forfeit the matching precision~\eqref{eq:residue-bound}.
+
+Integrating these bounds against $\dd\nu(x)$ via~\eqref{eq:low-energy} (note that $\sigma_x$ is continuous in $x$, so the integrand is measurable with no spacing hypothesis on dual energies) and absorbing polynomial factors yields
+\begin{equation}\label{eq:R-mid}
+ \sup_{t_2\le t\le T}R(t)\le N e^{-0.05m\epsilon^2},\qquad t_2=\frac{1}{Z(0.6)}<1.
+\end{equation}
+For $0<t\le t_2$, monotonicity of $G$ gives
+\[
+ R(t)\le G(1/t_2)=R(t_2)+t_2^m h(t_2)\le R(t_2)+t_2^{m/2}\Theta_\Lambda(1).
+\]
+For $t\ge T$, the support gap~\eqref{eq:gap} implies
+\[
+ R(t)\le R(T)\exp\{m(\log(t/T)-q(t-T))\}
+ \le R(T)\exp\{m(qT-1-\log(qT))\}.
+\]
+Since $qT=1-0.15T\epsilon$ and $-v-\log(1-v)\le v^2/(2(1-v))$ for $0\le v<1$, the last exponent is less than $0.028m\epsilon^2$. Combining~\eqref{eq:energy-U} and~\eqref{eq:R-mid} gives $M\le e^{-0.02m\epsilon^2}(M+U)$ for all sufficiently large $m$, whence
+\begin{equation}\label{eq:gauss-outside}
+ \boxed{\displaystyle\sup_{t>0}t^m
+       \sum_{v\in\Lambda\setminus H} e^{-\pi t|v|^2}
+       \le e^{-0.015m\epsilon^2}\sum_{v\in\Lambda} F(v).}
+\end{equation}
+
+\subsection{From Gaussian weights back to the positive function}\label{subsec:back-to-F}
+
+For $q\le x\le 2$,~\eqref{eq:B-def} gives $B(x)\ge 1+\log x$. The maximum over $t>0$ of $t^m e^{-mtx}$ equals $e^{-m(1+\log x)}$, attained at $t=1/x\in[1/2,1/q]$. Choose a uniform mesh of spacing at most $1/m$ on $[1/2,1/q]$ containing both endpoints. By boundedness of the derivative of $\log t-tx$, the maximum over $t\in[1/2,1/q]$ is at most a fixed constant times the sum over the mesh. Combining~\eqref{eq:rate-F} and~\eqref{eq:gauss-outside} yields
+\[
+ \sum_{\substack{v\in\Lambda\setminus H\\X(v)\le 2}}F(v)\le e^{-0.01m\epsilon^2}U
+\]
+for all sufficiently large $m$. For $X(v)>2$,~\eqref{eq:tail-F} applies directly since $2>p$. We have therefore proved
+\begin{equation}\label{eq:F-outside}
+ \sum_{v\in\Lambda\setminus H}F(v)
+ \le\left(e^{-0.01m\epsilon^2}+\omega_n\right)U=o(1)U.
+\end{equation}
+The same conclusion holds with $F(v+au)$ on the left-hand side for any fixed $a\in\R$ and any unit vector $u\in\R^n$: on $X(v)\le 2$, the energy $X(v+au)$ differs from $X(v)$ by $O(n^{-1/2})$, so~\eqref{eq:rate-F} and continuity of $B$ cost only $e^{o(m)}$; on $X(v)>2$, eventually $|v+au|>S_n$ and the translated form of~\eqref{eq:tail-F} applies. Note that the Gaussian bound~\eqref{eq:gauss-outside} itself incurs no $\omega_n$ loss.
+
+\section{Transference and smoothing}\label{sec:transference}
+
+We first isolate the finite-dimensional shift--modulation Poisson argument, which is also used in Theorem~\ref{thm:finite}.
+
+\begin{lemma}[Shift and modulation]\label{lem:shift-mod}
+Let $F=\widehat F>0$ be a continuous radial function on $\R^n$ with $F(v)=O_n((1+|v|)^{-n-\alpha_n})$ for some $\alpha_n>0$. Let $L\subset\R^n$ be a full-rank lattice with $d=\det L$ and $\Sigma=d\sum_{v\in L}F(v)=\sum_{w\in L^*}F(w)$. Suppose a unit vector $u\in\R^n$ and $0<a<1$ satisfy
+\[
+ d\sum_{v\in L,\ \langle u,v\rangle\ne 0} F(v+tu)\le\omega\Sigma,\qquad
+ \sum_{w\in L^*,\ \langle u,w\rangle\ne 0} F(w+tu)\le\omega\Sigma
+ \qquad (t\in\{0,a,-a\}).
+\]
+Then, setting $s=\sin(\pi a^2)$, necessarily
+\begin{equation}\label{eq:shift-mod}
+ \omega\ge\frac{s}{1+3s}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By Poisson summation at shift $\pm au$, the unshifted off-hyperplane bounds on the opposite lattice show that both shifted totals satisfy $d\sum_{v\in L}F(v+au)\ge(1-2\omega)\Sigma$ and $\sum_{w\in L^*}F(w-au)\ge(1-2\omega)\Sigma$. Applying Poisson summation with both shift and modulation gives
+\[
+ d\sum_{v\in L}e^{2\pi i a\langle u,v\rangle}F(v+au)
+ =e^{-2\pi i a^2}\sum_{w\in L^*}e^{2\pi i a\langle u,w\rangle}F(w-au).
+\]
+Multiply both sides by $e^{\pi i a^2}$ and take imaginary parts. On the left-hand side, the terms perpendicular to $u$ have phase $\sin(\pi a^2)=s$ and sum to at least $(1-2\omega-\omega)\Sigma$, while the remaining terms have modulus at most $\omega\Sigma$; thus the imaginary part is at least $(s(1-2\omega)-(1+s)\omega)\Sigma$. On the right-hand side, the perpendicular terms have phase $-\sin(\pi a^2)=-s$, so the imaginary part is at most $-(s(1-2\omega)-(1+s)\omega)\Sigma$. Hence $s(1-2\omega)-(1+s)\omega\le 0$, which rearranges to~\eqref{eq:shift-mod}.
+\end{proof}
+
+Lemma~\ref{lem:shift-mod} eliminates any need for a uniform pointwise orthogonal decrease or a Mehler regularization.
+
+\begin{proof}[Proof of Theorem~\ref{thm:strict} (asymptotic form, given~\eqref{eq:tail-F}--\eqref{eq:rate-F})]
+Put $r_n=\sqrt{mq/\pi}$ and $a=1/8$.
+
+\emph{Complementary successive minima.} Suppose $\lambda_j(L)\lambda_{n-j+1}(L^*)>r_n(S_n+a)$. Interchanging $L$ with $L^*$ and $j$ with $n-j+1$ if necessary, we may assume $j-1\le(n-1)/2$. By reciprocal dilation, arrange $\lambda_j(L)>r_n$ and $\lambda_{n-j+1}(L^*)>S_n+a$. The spans of the vectors in the closed balls of radii $r_n$ in $L$ and $S_n+a$ in $L^*$ have dimensions at most $j-1$ and $n-j$, respectively, whose sum is at most $n-1$. Choose a unit vector $u\in\R^n$ orthogonal to both spans, and let $H$ be the intersection of $L$ with the first span. Then $\operatorname{rank}(H)\le j-1\le n/2$ and~\eqref{eq:gap} holds for $\Lambda=L$. By~\eqref{eq:F-outside} and its translated form, the off-hyperplane sums on $L$ at $t\in\{0,a,-a\}$ are at most $o(1)\Sigma$. On $L^*$, every vector with $\langle u,w\rangle\ne 0$ has $|w|>S_n+a$ and therefore $|w+tu|>S_n$ for $t\in\{0,a,-a\}$, so~\eqref{eq:tail-F} bounds the dual off-hyperplane sums by $\omega_n\Sigma=o(1)\Sigma$. Lemma~\ref{lem:shift-mod} then gives a contradiction for all sufficiently large $n$.
+
+\emph{Covering radius.} Suppose $\mu(L)\lambda_1(L^*)>r_n S_n$. Dilate reciprocally so that $\lambda_1(L^*)>r_n$ and some translate $L+t$ avoids the closed ball of radius $S_n$. By~\eqref{eq:tail-F}, $(\det L)\sum_{v\in L+t}F(v)\le\omega_n\Sigma$. On the other hand, Poisson summation together with~\eqref{eq:F-outside} applied to $\Lambda=L^*$ and $H=\{0\}$ gives a lower bound $(1-o(1))\Sigma$, since the zero term has phase $1$, a contradiction for large $n$.
+
+\emph{Smoothing parameter.} Take $\Lambda=(r_n/\lambda_1(L^*))L^*$ and $H=\{0\}$. Then~\eqref{eq:F-outside} implies $U=1+o(1)$, and~\eqref{eq:gauss-outside} at $t=1$ gives
+\[
+ \sum_{0\ne w\in L^*}\exp\left(-\pi\frac{r_n^2}{\lambda_1(L^*)^2}|w|^2\right)
+ \le (1+o(1))e^{-0.015m\epsilon^2},
+\]
+which falls below any fixed $\delta>0$ uniformly for large $n$. Hence $\eta_\delta(L)\lambda_1(L^*)\le r_n=\sqrt{nq/(2\pi)}$.
+
+Finally, since $\sqrt{1-v}\le 1-v/2$ on $[0,1]$,
+\[
+ \frac{1}{\pi^2}-\frac{\sqrt{pq}}{2\pi}\ge\frac{\tau}{4\pi}>10^{-13},\qquad
+ \frac{1}{\pi}-\sqrt{\frac{q}{2\pi}}\ge\frac{\tau}{4}>3\cdot 10^{-13}.
+\]
+Once~\eqref{eq:tail-F} and~\eqref{eq:rate-F} are established in Sections~\ref{sec:density}--\ref{sec:match}, this completes the asymptotic part of Theorem~\ref{thm:strict}.
+\end{proof}
+
+\begin{remark}[Role of asymmetry]
+For any two nonnegative radial nonincreasing Fourier partners $F,\widehat F$, the standard dilation tail test at radii $R_1,R_2$ gives the same product after rescaling $F(x)\mapsto F(x/a)$ and $\widehat F(w)\mapsto a^n\widehat F(aw)$, since the radii become $aR_1$ and $R_2/a$. Likewise, the Mellin strip obstruction in~\cite{WP26} applies to criteria charged for the full absolute Fourier integral. Neither observation precludes asymmetric combinations: here the strict gain comes from pairing the restricted sublattice-removed sum~\eqref{eq:F-outside} on one side with the ordinary translated tail~\eqref{eq:tail-F} on the other, using genuine nonlinear pair cancellation from~\eqref{eq:partial-poisson}. No improvement to a universal continuous tail radius is inferred.
+\end{remark}
+
+\section{A dimension-explicit result}\label{sec:finite}
+
+Define
+\[
+ T_n^{\mathrm{full}}=\sup_L\frac{1}{n}
+ \max\left\{\mu(L)\lambda_1(L^*),\
+ \max_{1\le j\le n}\lambda_j(L)\lambda_{n-j+1}(L^*)\right\},
+\]
+the supremum in Theorem~\ref{thm:strict} at fixed dimension $n$. An exact bound $T_n^{\mathrm{full}}\le 1/\pi^2$ for every $n$ is false: in rank one, $\lambda_1(L)\lambda_1(L^*)=1$ and $\mu(L)\lambda_1(L^*)=1/2$. The next theorem closes every finite dimension with an explicit error term and a single certified Mellin formula starting at $n=500$.
+
+\begin{theorem}[Explicit all-rank transference]\label{thm:finite}
+For every integer $n\ge 1$,
+\begin{equation}\label{eq:all-rank}
+ T_n^{\mathrm{full}}\le\pi^{-2}+(1-\pi^{-2})n^{-1/3}.
+\end{equation}
+More sharply, for every $n\ge 500$, set
+\begin{gather*}
+ \zeta=\left(\frac{16\,384}{n}\right)^{1/3},\qquad k_0=16,\qquad c=\frac{k_0}{m}=\frac{\zeta^3}{512},\\
+ b=\frac{\zeta}{40},\qquad h=1+b,\qquad r=\frac{\zeta}{16},\qquad A=1+2b+c+r,
+\end{gather*}
+and define the symmetric potential $C_A$ and radius envelope $S(L_0)$ by
+\[
+ \begin{split}
+ C_A''(z)&=-\frac12\int_0^\infty
+ \frac{e^{-(A+z)v}+e^{-(A+1-z)v}}{1+e^{-v}}\dd v,\qquad
+ C_A(1/2)=C_A'(1/2)=0,\\
+ J_*(\zeta)&=\tfrac12\log(h+c)+C_A'(h)-C_1'(1),\\
+ S(L_0)&=\frac{\sqrt n}{\pi}\exp\left(J_*(\zeta)+\frac{L_0}{nb}\right),\qquad
+ \frac{1}{nb}=\frac{5\zeta^2}{2048}.
+ \end{split}
+\]
+Then for every full-rank lattice $L\subset\R^n$,
+\begin{equation}\label{eq:explicit-mellin}
+ \boxed{\displaystyle
+ \frac{\mu(L)\lambda_1(L^*)}{n}\le\frac{S(12/5)^2}{n},\qquad
+ T_n^{\mathrm{full}}\le\frac{(S(4)+1/6)^2}{n}.}
+\end{equation}
+In particular, $T_n^{\mathrm{full}}<0.109$ for every $n\ge 16\,384$.
+\end{theorem}
+
+The coefficient $1-\pi^{-2}$ in~\eqref{eq:all-rank} is forced by equality at $n=1$ whenever a single constant is requested for all ranks. Table~\ref{tab:finite-bounds} records certified rational upper enclosures from~\eqref{eq:explicit-mellin} across intermediate and large ranks; the same formula applies seamlessly below, at, and above $n=10^{15}$. Note that in Sections~\ref{sec:finite}--\ref{sec:effective}, the symbol $h=1+b$ denotes this real pole location (distinct from the sublattice theta sum in Sections~\ref{sec:norm}--\ref{sec:recon}).
+
+\begin{table}[ht]
+\centering
+\caption{Certified rational upper bounds from~\eqref{eq:explicit-mellin}, rounded upward to $8$ decimal places.}\label{tab:finite-bounds}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Dimension $n$ & Covering $\mu(L)\lambda_1(L^*)/n$ & All pairs $T_n^{\mathrm{full}}$ \\
+\midrule
+$500$     & $0.13930248$ & $0.15675102$ \\
+$1\,024$  & $0.12526455$ & $0.13544162$ \\
+$4\,096$  & $0.11247561$ & $0.11648258$ \\
+$16\,384$ & $0.10716562$ & $0.10886367$ \\
+$65\,536$ & $0.10461636$ & $0.10536344$ \\
+$10^6$    & $0.10251611$ & $0.10267456$ \\
+$10^9$    & $0.10143374$ & $0.10143761$ \\
+$10^{15}$ & $0.10132231$ & $0.10132231$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Compared with~\cite{WP26}, the construction in Sections~\ref{sec:density}--\ref{sec:tail-radii} translates the exponents in the potential by $A$, strips only $k_0=16$ poles from the Gamma factor, and bounds half-line integrals directly without any global total-variation approximation. The nonnegativity of a vertical modulus integrand produces a polynomial decay bound with an explicit Beta integral for the inversion error.
+
+\section{A signed density with quantitative half-line estimates}\label{sec:density}
+
+Assume $n\ge 500$ and put $d_0=\sqrt{m/(\pi e)}$. Define the Mellin transform of a radial function $f$ on $\R^n$ by
+\[
+ \mathcal M f(z)=\int_\R f(d_0 e^y)e^{nzy}\dd y.
+\]
+Write
+\begin{gather*}
+ W_A(z)=\Gamma(mz)(m/e)^{-mz}e^{nC_A(z)},\qquad
+ M_0(z)=\Gamma(k_0+mz)(m/e)^{-mz}e^{nC_A(z)},\\
+ \mathcal L(z)=\log M_0(z).
+\end{gather*}
+The potential $C_A$ is holomorphic on the strip $-A<\Re z<A+1$ and symmetric under $z\mapsto 1-z$ by its defining second derivative. We take $\mathcal L$ real on $(-c,A+1)$. For $-1/m\le x\le h$, set
+\[
+ t=x+c,\qquad Q=A+1-x,\qquad
+ D_x(v)=\frac{v/m}{1-e^{-v/m}}e^{-tv}-\frac{e^{-(A+x)v}+e^{-Qv}}{1+e^{-v}}.
+\]
+We use the exact integral representations
+\begin{equation}\label{eq:L-formulas}
+ \sigma^2=\mathcal L''(x)=m\int_0^\infty D_x(v)\dd v,\qquad
+ \log\left|\frac{M_0(x+iy)}{M_0(x)}\right|
+ =-m\int_0^\infty (1-\cos(yv))D_x(v)\frac{\dd v}{v^2}.
+\end{equation}
+Indeed, $(\log\Gamma)''(u)=\sum_{j\ge 0}(u+j)^{-2}$ for $\Re u>0$ by Euler's product; writing each term as a Laplace integral, summing the geometric series, and rescaling yields the first term of $D_x$. In the second term of $C_A''$, the imaginary phase has the opposite sign but the real cosine factor is identical. Integrating twice along the vertical line $\Re z=x$ gives~\eqref{eq:L-formulas}.
+
+Define
+\[
+ d_x=\begin{cases}
+ A-c, & x<0,\\
+ A-c-x, & 0\le x\le 1,\\
+ A+1-c-2x, & 1\le x\le h,
+ \end{cases}
+ \qquad \Delta_x=\min(2t,d_x),\qquad u_0=t+\frac{\Delta_x}{2},\qquad R=m\Delta_x.
+\]
+The subtracted term in $D_x(v)$ is at most $e^{-(t+d_x)v}$: on $[0,1]$ this uses $e^{-xv}+e^{-(1-x)v}\le 1+e^{-v}$ by convexity, while outside $[0,1]$ the two exponents differ by at least $1$, so factoring out the smaller exponent gives the bound. Since $(v/m)/(1-e^{-v/m})\ge 1$, it follows that
+\[
+ D_x(v)\ge e^{-tv}(1-e^{-\Delta_x v})=\int_t^{t+\Delta_x} v e^{-sv}\dd s>0.
+\]
+In particular $\sigma^2>0$. Substituting this lower bound into~\eqref{eq:L-formulas} and using convexity of $s\mapsto\log(1+y^2/s^2)$ gives
+\begin{equation}\label{eq:M0-decay}
+ \left|\frac{M_0(x+iy)}{M_0(x)}\right|
+ \le\exp\left(-\frac m2\int_t^{t+\Delta_x}\log\left(1+\frac{y^2}{s^2}\right)\dd s\right)
+ \le\left(1+\frac{y^2}{u_0^2}\right)^{-R/2},
+\end{equation}
+where the inner Laplace integral is evaluated by differentiating in $y$. Here $R\ge 30$, since $mt\ge 15$ and $mr=512/\zeta^2\ge 50$. The same formulas for $d_x$ extend~\eqref{eq:M0-decay} to the enlarged interval $-3/(2m)\le x\le h+r/4$ with $R\ge 25$.
+
+Let $K_0(y)$ be the Mellin inverse of $M_0$:
+\[
+ K_0(y)=\frac{n}{2\pi}\int_\R M_0(x+iv)e^{-n(x+iv)y}\dd v.
+\]
+By~\eqref{eq:M0-decay} on the enlarged strip, $K_0(y)$ is independent of $x$ and decays exponentially after weighting on any interior line, and ordinary Fourier inversion gives $\int_\R e^{nxy}K_0(y)\dd y=M_0(x)$. Define the real signed density $P_x$ of total mass $1$ by
+\[
+ P_x(z)\dd z=\frac{e^{nxy}K_0(y)\dd y}{M_0(x)},\qquad z=\frac{ny-\mathcal L'(x)}{\sigma},
+\]
+and write $\varphi(z)=e^{-z^2/2}/\sqrt{2\pi}$ for the standard normal density.
+
+\begin{proposition}[Half-line inversion bounds]\label{prop:signed-density}
+For every $n\ge 500$, every $x\in[-1/m,h]$, each sign $\pm$, and every $\rho\ge 0$,
+\begin{equation}\label{eq:half-line}
+ \begin{split}
+ \sup_{a\in\R}\left|\int_{-\infty}^a(P_x(z)-\varphi(z))\dd z\right|&<0.16,\\
+ \left|\int_0^\infty e^{-\rho z}(P_x(\pm z)-\varphi(z))\dd z\right|
+ &<\min\left(0.16,\frac{0.32}{\rho}\right),
+ \end{split}
+\end{equation}
+with the convention $0.32/0=+\infty$.
+\end{proposition}
+
+\begin{proof}[Reduction to explicit scalar bounds]
+The characteristic function of $P_x$ at frequency $\sigma y$ is $\chi(y)=e^{-iy\mathcal L'(x)}M_0(x+iy)/M_0(x)$. Set
+\[
+ C_3=\frac{1+2/(mt)}{t^2}+\frac{1}{(A+x)^2}+\frac{1}{Q^2}.
+\]
+Differentiating $\mathcal L''$ and using $1\le s/(1-e^{-s})\le 1+s$ yields $|\mathcal L'''(x+iv)|\le mC_3$. Hence $\log\chi(y)$ differs from $-\sigma^2 y^2/2$ by at most $mC_3|y|^3/6$. Moreover, $\log|\chi(y)|\ge -\sigma^2 y^2/2$ by~\eqref{eq:L-formulas} and $D_x\ge 0$, while~\eqref{eq:M0-decay} bounds $|\chi(y)|$. Interpolating along the segment joining $\log\chi(y)$ and $-\sigma^2 y^2/2$ therefore gives
+\[
+ \bigl|\chi(y)-e^{-\sigma^2 y^2/2}\bigr|
+ \le\frac{mC_3}{6}|y|^3\left(1+\frac{y^2}{u_0^2}\right)^{-R/2}.
+\]
+For the cumulative distribution error, Fourier inversion of the difference divided by frequency costs at most $1/\pi$ times the half-line integral of the modulus divided by frequency (the quotient is integrable at $0$ by the cubic bound, and the integration constant vanishes at $\pm\infty$). For the Laplace error at $\rho>0$, Fourier inversion introduces the multiplier $1/(\rho\pm i\sigma y)$, whose modulus is at most both $1/|\sigma y|$ and $1/\rho$; at $\rho=0$, use the cumulative bound. Integrating the second and third moments of $(1+y^2/u_0^2)^{-R/2}$ via the Beta integral---and bounding $\Gamma(a+3/2)/\Gamma(a)\ge a^{3/2}$ for $a=(R-3)/2$ by Jensen's inequality---shows that~\eqref{eq:half-line} follows from the pair of inequalities
+\begin{equation}\label{eq:DE-bounds}
+ \mathcal D=\frac{mC_3}{6\pi}\frac{\sqrt{\pi/2}\,u_0^3}{(R-3)^{3/2}}<0.16,\qquad
+ \mathcal E=\frac{mC_3\sigma}{6\pi}\frac{2u_0^4}{(R-2)(R-4)}<0.32.
+\end{equation}
+We certify~\eqref{eq:DE-bounds} uniformly in Section~\ref{sec:boxes}.
+\end{proof}
+
+\section{Uniform certification of \texorpdfstring{\eqref{eq:DE-bounds}}{(38)}}\label{sec:boxes}
+
+We establish~\eqref{eq:DE-bounds} by a short exact-rational calculation so that the finite bound can be checked independently of floating-point quadrature. Alongside the direct variance bound $\sigma^2/m\le 1/t+1/(mt^2)$, we use a cancellation-sensitive bound when the two terms of~\eqref{eq:L-formulas} are close:
+\begin{equation}\label{eq:var-bound}
+ \frac{\sigma^2}{m}\le\frac{Q-t}{tQ}+\frac{(x-1)_+}{Q^2}+\frac{1}{mt^2}.
+\end{equation}
+Indeed, $(1+e^{-(2x-1)v})/(1+e^{-v})$ is at least $1$ for $x\le 1$, and at least $1-(x-1)v$ for $x>1$, using $1-e^{-s}\le s$ and $e^{-v}/(1+e^{-v})\le 1/2$.
+
+\paragraph{Case 1: $\Delta_x=2t$.}
+Here $t<0.48$: for $x<0$ this follows from $t<c\le 0.064$, and for $0\le x\le 1$ from $3t\le A\le 1.424$; the case $x>1$ cannot occur. We have $A+x,Q\ge 1$, $mt\ge 15$, and $C_3\le 1.6/t^2$. Substituting $R=2mt$, $u_0=2t$, and the direct variance bound into~\eqref{eq:DE-bounds} gives
+\[
+ \mathcal D\le\frac{1.6\cdot 8}{6\sqrt{2\pi\cdot 15}(2-3/15)^{3/2}}<0.092,\qquad
+ \mathcal E\le\frac{1.6\cdot 16\sqrt{1+1/15}}{3\pi\sqrt{15}(2-2/15)(2-4/15)}<0.225.
+\]
+
+\paragraph{Case 2: $\Delta_x=d_x$.}
+In this regime we necessarily have $x\ge 1/4$: on $[-1/m,0)$ we have $2t<d_x$, while on $[0,1]$ the condition $3t\ge A$ forces $x\ge(1+2b+r-2c)/3\ge 1/4$. Put $J_0=d_x/\zeta$, so that $R=8192J_0/\zeta^2$ and $md_x^3=8192J_0^3$. Partition $0\le\zeta\le 16/5$ into $16$ equal subintervals $[l,u]$, and write $c_l=l^3/512$, $c_u=u^3/512$, and $B_0=9/80$. In each row of Table~\ref{tab:boxes}, partition the indicated second variable into $4$ equal subintervals $[a,b']$. The entries $t_-,Q_-,A_-,J_-$ are lower bounds on $t,Q,A+x,J_0$, and $u_+$ is an upper bound on $u_0$.
+
+\begin{table}[ht]
+\centering
+\caption{Parameter enclosures for the $128$ rational boxes certifying~\eqref{eq:DE-bounds} when $\Delta_x=d_x$.}\label{tab:boxes}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Second variable & $t_-$ & $Q_-$ & $A_-$ & $J_-$ & $u_+$ & $v_+$ \\
+\midrule
+$x\in[1/4,1]$ & $\max(1/3,a+c_l)$ & $2+B_0l+c_l-b'$ & $1+B_0l+c_l+a$ & $B_0+(1-b')/u$ & $(1+B_0u+b')/2+c_u$ & $\frac{1-a}{1-a+B_0l}$ \\[4pt]
+$(x-1)/\zeta\in[0,1/40]$ & $1+al+c_l$ & $1+(B_0-b')l+c_l$ & $2+(B_0+a)l+c_l$ & $B_0-2b'$ & $1+B_0u/2+c_u$ & $b'/J_-$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Set $R_-=8192J_-/u^2$, $\iota=u^3/8192$, and
+\[
+ C_+=\frac{1+2\iota/t_-}{t_-^2}+A_-^{-2}+Q_-^{-2},\qquad
+ G_+=\frac{1+v_+}{t_-Q_-}+\frac{1}{R_-t_-^2}.
+\]
+Then $C_3\le C_+$ and $\sigma^2/(md_x)\le G_+$ by~\eqref{eq:var-bound}: in the first row $Q-t=d_x+1-x$ and $v_+$ bounds $(1-x)/d_x$; in the second row $Q-t=d_x$, $Q\ge t$, and $v_+$ bounds $(x-1)/d_x$. Consequently, on each box, $\mathcal D$ and $\mathcal E$ in~\eqref{eq:DE-bounds} are bounded above respectively by
+\[
+ \frac{C_+u_+^3}{6\sqrt{2\pi\cdot 8192J_-^3}(1-3/R_-)^{3/2}},\qquad
+ \frac{C_+u_+^4\sqrt{G_+}}{3\pi\sqrt{8192J_-^3}(1-2/R_-)(1-4/R_-)}.
+\]
+Squaring both expressions and substituting the rational lower bound $3.14159<\pi$ yields upper bounds $0.082$ and $0.177$ throughout the first row, and $0.156$ and $0.315$ throughout the second row. Together these $128$ rational boxes cover the entire continuum (including the limit $\zeta=0$) with zero grid approximation; all squared rational inequalities are verified exactly by the companion script \texttt{verify.py}. This completes the proof of Proposition~\ref{prop:signed-density}.
+
+\section{Restoring the poles and proving Fourier invariance}\label{sec:poles}
+
+Let $\ell_0=-1/m$. The Mellin inverse of $M_0(z)/((z-\ell_0)(h-z))$ in the logarithmic radius $y$ is
+\[
+ V(y)=\frac{n}{h-\ell_0}
+ \left(\int_{w\le y}e^{-nh(y-w)}K_0(w)\dd w
+ +\int_{w>y}e^{-n\ell_0(y-w)}K_0(w)\dd w\right),
+\]
+as follows by taking the Mellin transform of each one-sided exponential. Put $y_x=\mathcal L'(x)/n$. On $y_{\ell_0}\le y\le y_h$, choose the unique $x\in[\ell_0,h]$ with $y=y_x$, using $\mathcal L''>0$. After factoring out $M_0(x)e^{-nxy}$, the two integrals are the half-line Laplace transforms of $P_x(-z)$ and $P_x(z)$ at $\rho=(h-x)\sigma$ and $\rho=(x-\ell_0)\sigma$, respectively. Both are strictly positive by~\eqref{eq:half-line}. Indeed, set $I(\rho)=\int_0^\infty e^{-\rho z}\varphi(z)\dd z$; then $I(\rho)$ decreases and $\rho I(\rho)$ increases in $\rho>0$ (by substitution). Writing $J=\sqrt{2\pi}I(\rho)$, the first two unnormalized moments of $e^{-\rho z-z^2/2}$ on $(0,\infty)$ are $1-\rho J$ and $(1+\rho^2)J-\rho$, so Cauchy--Schwarz gives $J^2+\rho J\ge 1$. Hence $I(2)\ge(\sqrt 2-1)/\sqrt{2\pi}>0.16$, so $I(\rho)>0.16$ for $\rho\le 2$ and $\rho I(\rho)>0.32$ for $\rho\ge 2$.
+
+For $y\ge y_h$, tilt at $x=h$ and divide $V(y)$ by $nM_0(h)e^{-nhy}/(h-\ell_0)$. The resulting weight against the signed density $P_h$ equals $1$ up to a nonnegative threshold and decreases exponentially thereafter; its expectation under $\varphi$ lies in $[1/2,1]$, and its total variation as a function on $\R$ is $1$. Integration by parts and the cumulative bound in~\eqref{eq:half-line} therefore give
+\begin{equation}\label{eq:V-tail}
+ 0.34\le\frac{V(y)}{nM_0(h)e^{-nhy}/(h-\ell_0)}\le 1.16 \qquad (y\ge y_h).
+\end{equation}
+For $y\le y_{\ell_0}$, tilting at $\ell_0$ on the reversed half-lines yields $V(y)>0$ as well. Thus $V>0$ everywhere on $\R$.
+
+Now define $H_0(y)=f_0(d_0 e^y)$ by Mellin inversion of
+\begin{equation}\label{eq:Mf0}
+ \mathcal M f_0(z)=\frac{W_A(z)}{(z+b)(h-z)},\qquad 0<\Re z<h.
+\end{equation}
+(This radial function $f_0$ is distinct from the subtracted theta series $f$ of Sections~\ref{sec:norm}--\ref{sec:recon}.) Using $\Gamma(k_0+mz)=m^{k_0}\prod_{j=0}^{k_0-1}(z+j/m)\Gamma(mz)$ together with~\eqref{eq:M0-decay}, we may shift the inversion line to $h+r/4$ or to $-3/(2m)$, even after differentiating up to twice in $y$. On the right the only pole crossed is at $z=h$; on the left we cross only $z=0$ and $z=-1/m$, since $mb=204.8/\zeta^2\ge 20$. Consequently $f_0$ extends smoothly through the origin with
+\[
+ f_0(0)=\frac{n e^{nC_A(0)}}{mbh},\qquad
+ f_0(v)=f_0(0)+c_2|v|^2+O_n(|v|^3)\quad (v\to 0),
+\]
+and satisfies $f_0(v)=O_n(|v|^{-nh})$ as $|v|\to\infty$, with corresponding bounds for up to two Euler derivatives. In particular $f_0$ and its ordinary derivatives through order two belong to $L^1(\R^n)$, so $\widehat f_0(\xi)=O_n((1+|\xi|)^{-2})$, and Fourier inversion in $y$ confirms~\eqref{eq:Mf0} as a forward Mellin transform.
+
+The Mellin transform of $-H_0'$ is
+\[
+ nz\,\mathcal M f_0(z)
+ =\frac{n}{m^{k_0}}\frac{M_0(z)}{(z-\ell_0)(h-z)}
+  \frac{1}{z+b}\prod_{j=2}^{k_0-1}\frac{1}{z+j/m}.
+\]
+After the first quotient (whose inverse is $V$), every factor $1/(z+a)$ corresponds to convolution with the positive kernel $n e^{nay}\ind_{y\le 0}$, all absolutely integrable on a common tilted line. Hence $-H_0'>0$ everywhere, and $H_0>0$ by its decay at $+\infty$. Moreover, each convolution samples only arguments $\ge y$ and multiplies the exponential envelope $e^{-nhy}$ in~\eqref{eq:V-tail} by $1/(h+a)$. Integrating $-H_0'$ from $y$ to $+\infty$ yields
+\begin{equation}\label{eq:H0-tail}
+ 0.34\le\frac{H_0(y)}{n W_A(h)e^{-nhy}/(h+b)}\le 1.16 \qquad (y\ge y_h).
+\end{equation}
+
+Finally, write $W_{\mathrm G}(z)=\Gamma(mz)(m/e)^{-mz}$. The radial reflection formula states
+\[
+ \mathcal M\widehat f_0(z)
+ =\frac{W_{\mathrm G}(z)}{W_{\mathrm G}(1-z)}\,\mathcal M f_0(1-z)
+ \qquad (0<n\Re z<2).
+\]
+To verify it directly, multiply the Gaussian Parseval pairing
+\[
+ \int_{\R^n}\widehat f_0(w)e^{-\pi t|w|^2}\dd w
+ =t^{-m}\int_{\R^n}f_0(v)e^{-\pi|v|^2/t}\dd v
+\]
+by $t^{m(1-z)-1}$ and integrate over $t\in(0,\infty)$. The two Gamma integrals have weights $|w|^{-n(1-z)}$ and $|v|^{-nz}$ and converge absolutely by the decay proved above; polar coordinates and $\pi d_0^2=m/e$ produce the reflection identity. By~\eqref{eq:Mf0} and the symmetry $C_A(1-z)=C_A(z)$, the quotient $\mathcal M f_0(z)/W_{\mathrm G}(z)$ is invariant under $z\mapsto 1-z$ (since $h-z=1+b-z=(1-z)+b$). Uniqueness of the Fourier transform in $y$ and continuity then give $\widehat f_0=f_0$. We normalize $F=f_0/f_0(0)$, which satisfies $F=\widehat F>0$, $F(0)=1$, strict radial decrease, and decay $O_n((1+|v|)^{-n-nb})$.
+
+\section{Tail radii and finite transference}\label{sec:tail-radii}
+
+At $A=1$, we have $2C_1'(s)=-\ell(s)$ for $0<s<1$. Indeed, splitting at $t=1$ and using Euler's Beta integral gives
+\[
+ \int_0^\infty\frac{e^{-sv}+e^{-(1-s)v}}{1+e^{-v}}\dd v
+ =\int_0^\infty\frac{t^{s-1}}{1+t}\dd t
+ =\frac{\pi}{\sin\pi s}.
+\]
+Subtracting this from $1/s+1/(1-s)$ yields $-2C_1''(s)=\ell'(s)$, and both primitives vanish at $s=1/2$. Put $\kappa=1/2+C_1'(1)=(1+\log p)/2$, so that $d_0 e^\kappa=\sqrt n/\pi$. Applying Jensen's inequality to a Gamma variable of shape $k_0+mh$ gives $(\log\Gamma)'(k_0+mh)\le\log(k_0+mh)$, whence
+\[
+ y_h\le\frac12+\frac12\log(h+c)+C_A'(h)=\kappa+J_*(\zeta).
+\]
+For any $L_0>0$, set $\lambda=\exp(L_0/(nb))$. Whenever $|v|\ge S(L_0)$, both $v$ and $v/\lambda$ lie in the range $y\ge y_h$ of~\eqref{eq:H0-tail}. Hence
+\begin{equation}\label{eq:dilation-tail}
+ F(v)\le\omega\,\lambda^{-n}F(v/\lambda),\qquad
+ \omega=\frac{1.16}{0.34}e^{-nb\log\lambda}=\frac{58}{17}e^{-L_0}.
+\end{equation}
+By Poisson summation and radial monotonicity of $F=\widehat F$, every lattice $L$ and translate $t\in\R^n$ satisfy
+\[
+ \sum_{v\in L+t}\lambda^{-n}F(v/\lambda)
+ \le(\det L)^{-1}\sum_{w\in L^*}F(\lambda w)
+ \le\sum_{v\in L}F(v).
+\]
+This proves the translated tail bound at radius $S(L_0)$ with fixed error $\omega$. To obtain~\eqref{eq:tail-F} with vanishing error $\omega_n\to 0$, take $S_n=S(4)e^{1/\sqrt n}$ and replace $\lambda$ by $\lambda e^{1/\sqrt n}$ at $L_0=4$; the resulting error is $\omega_n=(58/17)e^{-4-b\sqrt n}\to 0$. Since $J_*(\zeta)\to 0$ and $1/(nb)\to 0$ as $n\to\infty$, we have $\pi S_n^2/m\to p$, verifying~\eqref{eq:tail-F}.
+
+\begin{proof}[Proof of~\eqref{eq:explicit-mellin}]
+For covering, set $L_0=12/5$, giving $\omega<0.31$. If $\mu(L)\lambda_1(L^*)>S(12/5)^2$, scale reciprocally so that $\lambda_1(L^*)>S(12/5)$ and some translate $L+t$ avoids the closed ball of radius $S(12/5)$. By~\eqref{eq:dilation-tail} the shifted lattice has relative mass at most $\omega$, while Poisson summation and the dual tail bound give a lower bound $1-2\omega$, contradicting $\omega<1/3$.
+
+For all complementary pairs, take $L_0=4$, giving $\omega<0.063$. If $\lambda_j(L)\lambda_{n-j+1}(L^*)>(S(4)+1/6)^2$, reciprocal scaling makes both minima exceed $S(4)+1/6$. Choosing a unit vector $u$ orthogonal to the spans of the short vectors on both sides as in Section~\ref{sec:transference}, every nonperpendicular vector on either side stays beyond $S(4)$ even after shifting by $\pm\frac16 u$. Thus Lemma~\ref{lem:shift-mod} applies with $a=1/6$, contradicting $\omega<0.063<\sin(\pi/36)/(1+3\sin(\pi/36))$.
+\end{proof}
+
+\subsection{Numerical evaluation and small dimensions}\label{subsec:small-dims}
+
+The upper bound in~\eqref{eq:explicit-mellin} is decreasing in $n$. To verify monotonicity, write
+\[
+ C_A'(h)=-\frac12\int_0^\infty\frac{e^{-(A+1-h)v}-e^{-(A+h)v}}{v(1+e^{-v})}\dd v,
+\]
+and set $H(t)=\int_0^\infty e^{-tv}/(1+e^{-v})\dd v$, which decreases in $t>0$. With $A=1+2b+c+r$, $J_*$ increases in $r$ and $c$, and its partial derivative in $b$ is
+\[
+ \frac12\left\{\frac{1}{1+b+c}+H(1+b+c+r)-3H(2+3b+c+r)\right\}>0,
+\]
+using $1+b+c\le 1.144$, $1+b+c+r\le 1.344$, $H(t)\ge 1/(2t)$, and $H(2)=1-\log 2$.
+
+At $\zeta=1$ ($n=16\,384$), exact rational evaluation gives $0.02218<J_*(1)<0.02219$, yielding $T_n^{\mathrm{full}}<0.109$ for all $n\ge 16\,384$. Specifically, writing $u=A+1-h$ and $v=A+h$, the positive integral $-2C_A'(h)$ lies between consecutive partial sums of $\sum_{j\ge 0}(-1)^j\log((v+j)/(u+j))$, and Euler acceleration
+\[
+ \frac{1}{1+e^{-s}}=\sum_{j=0}^{N-1}2^{-j-1}(1-e^{-s})^j+\frac{2^{-N}(1-e^{-s})^N}{1+e^{-s}}
+\]
+integrates termwise to binomial differences of the same logarithms with a nonnegative remainder bounded above by $2^{-N}\log(v/u)$, which \texttt{verify.py} evaluates in exact rational arithmetic.
+
+For the uniform bound~\eqref{eq:all-rank} at $n\ge 500$, note that $J_*(\zeta)\le 0.052\zeta$ for all $0<\zeta\le 3.2$. Indeed, $\tfrac12\log h+C_1'(h)\le C_1'(1)$ because its derivative on $[1,1.08]$ is $\tfrac12\int_0^\infty(e^{-hv}-e^{-(2-h)v})/(1+e^{-v})\dd v\le 0$. Increasing the logarithm by $c$ costs at most $c/2$, and passing from $C_1'(h)$ to $C_A'(h)$ costs at most $(A-1)((2-h)^{-1}-(1+h)^{-1})/2$ by $1-e^{-x}\le x$; using $c/\zeta\le 0.02$ and $(A-1)/\zeta\le 0.1325$ yields $J_*(\zeta)\le 0.052\zeta$. Together with $\pi/(6\sqrt n)=\pi\zeta^{3/2}/768$, this bounds~\eqref{eq:explicit-mellin} by $\pi^{-2}e^{0.19\zeta}$, and the chord inequality for the exponential on $[0,3.2]$ implies~\eqref{eq:all-rank} for all $n\ge 500$.
+
+For the remaining ranks $1\le n\le 499$, two elementary bounds suffice:
+\begin{enumerate}
+\item \emph{Projection ($2\le n\le 12$).} Put $v_0=2/\sqrt 3$. All unnormalized complementary products and $\mu(L)\lambda_1(L^*)$ are at most $v_0^{n-1}$. Indeed, projecting along a shortest vector $v\in L$ yields a lattice $J$ in $v^\perp$ (since $v$ is primitive) with dual $J^*=L^*\cap v^\perp$. Any projected vector lifts to $L$ with component along $v$ of length at most $|v|/2$, so $\lambda_1(J)\ge\sqrt 3\,|v|/2$ and $\lambda_j(L)\le v_0\lambda_{j-1}(J)$ for $j\ge 2$. Induction using $\lambda_{n-j+1}(L^*)\le\lambda_{n-j+1}(J^*)$ (and swapping $L,L^*$ for $j=1$) gives $\lambda_j(L)\lambda_{n-j+1}(L^*)\le v_0^{n-1}$ from the rank-$1$ value $1$. Similarly, $\mu(L)^2\le\mu(J)^2+|v|^2/4$ and $|v|\lambda_1(L^*)\le v_0^{n-1}$ give $(\mu(L)\lambda_1(L^*))^2\le\sum_{j=0}^{n-1}v_0^{2j}/4\le v_0^{2(n-1)}$.
+\item \emph{Gaussian ($13\le n\le 499$).} Taking $F(v)=e^{-\pi|v|^2}$, $z=e^{2\sqrt{\log(9)/n}}$, and $S_G=\sqrt{mz/\pi}$, comparing at dilation $\sqrt z$ as in~\eqref{eq:dilation-tail} yields a translated tail at radius $S_G$ at most $e^{-m(z-1-\log z)}\le 1/9$ since $e^u\ge 1+u+u^2/2$ for $u\ge 0$. With $a=1/4$, $\sin(\pi/16)>1/6$, so Lemma~\ref{lem:shift-mod} gives $T_n^{\mathrm{full}}\le(S_G+1/4)^2/n$ (covering included).
+\end{enumerate}
+Exact rational enclosures in \texttt{verify.py} confirm that the projection bound implies~\eqref{eq:all-rank} for $2\le n\le 12$, equality holds at $n=1$, and the Gaussian bound implies~\eqref{eq:all-rank} for $13\le n\le 499$. This completes the proof of Theorem~\ref{thm:finite}.
+
+\section{Matching the Mellin rate to the crossing rate}\label{sec:match}
+
+We now prove~\eqref{eq:rate-F} for the same normalized functions $F=F_n$, which supplies the interior-energy rate where the power-tail estimate~\eqref{eq:H0-tail} does not apply. Define $F_m(x)=F(\sqrt{mx/\pi})$ in radial coordinates. For every fixed $0<s<1$,~\eqref{eq:Mf0} implies
+\begin{equation}\label{eq:moment-limit}
+ \lim_{m\to\infty}\frac1m\log\int_0^\infty x^{ms}F_m(x)\frac{\dd x}{x}
+ =L(s):=s\log s-s+2\bigl(C_1(s)-C_1(0)\bigr).
+\end{equation}
+Indeed, $y=(1+\log x)/2$, so the integral equals $2e^{-ms}\mathcal M f_0(s)/f_0(0)$; apply Stirling's formula, $A\to 1$, and $\log b=o(m)$. By Section~\ref{sec:tail-radii}, $L'(s)=\log s+2C_1'(s)=\log(s/Z(s))=\log P(s)$. At $x=P(s)$, integration by parts of $2C_1'=-\ell$ gives
+\[
+ s\log x-L(s)=s-s\ell(s)-2\bigl(C_1(s)-C_1(0)\bigr)=s-D(s)=B(x).
+\]
+
+To pass from the moment limit~\eqref{eq:moment-limit} to pointwise rates, normalize the integrand $x^{ms-1}F_m(x)$ into a probability measure on $(0,\infty)$. For any fixed $\eta>0$, the probability of $\{x:|\log x-L'(s)|>\eta\}$ decays exponentially in $m$: for the upper tail compare moments at $s+\delta$ and $s$, choosing $0<\delta<1-s$ so small that $L(s+\delta)-L(s)<\delta(L'(s)+\eta)$, and for the lower tail use $s-\delta$ identically. For $x_0=P(s)\in(0,p)$, the integral over $[x_0e^{-\eta},x_0]$ is at least $F_m(x_0)x_0^{ms}(1-e^{-ms\eta})/(ms)$ by monotonicity of $F_m$, giving the upper rate $-B(x_0)$ for $F_m(x_0)$. For the lower rate, choose $s'>s$ with $P(s')=x_0e^\eta<p$; the interval $[x_0,x_0e^{2\eta}]$ captures all but an exponentially small fraction of the $s'$-tilted mass, and its integral at $s'$ is at most $F_m(x_0)(x_0e^{2\eta})^{ms'}/(ms')$. Letting $m\to\infty$ and then $\eta\downarrow 0$ proves $\frac1m\log F_m(x_0)\to -B(x_0)$ for every $0<x_0<p$.
+
+For fixed $x>p$,~\eqref{eq:H0-tail} applies for all large $m$ since $y_h\le\kappa+o(1)$. Stirling's formula, $h\to 1$, and $C_1(1)=C_1(0)$ give $m^{-1}\log(nW_A(h)/((h+b)f_0(0)))\to 0$, so the rate is $-1-\log x=-B(x)$. At $x=0$ use $F_m(0)=1$, and at $x=p$ squeeze by monotonicity. On any compact interval $[0,R_0]$, the rate functions $m^{-1}\log F_m(x)$ are monotone in $x$ and converge pointwise to the continuous limit $-B(x)$; partitioning $[0,R_0]$ into finitely many pieces of arbitrarily small oscillation of $B$ yields uniform convergence, proving~\eqref{eq:rate-F} and completing all analytic ingredients for the asymptotic form of Theorem~\ref{thm:strict}.
+
+\section{An explicit sufficient dimension for strictness}\label{sec:effective}
+
+We finally make every large-rank limit in Sections~\ref{sec:norm}--\ref{sec:transference} and~\ref{sec:match} effective to establish the uniform finite-dimension assertion of Theorem~\ref{thm:strict}. The constants below are deliberately conservative. Assume $n\ge 10^{90}$, so $m\ge 10^{89}$, and set
+\[
+ \eta=10^{-27},\qquad d_e=2\cdot 10^{-26},\qquad
+ \lambda_e=10^{-25}=0.001\epsilon^2,\qquad
+ \zeta=\left(\frac{8192}{m}\right)^{1/3}<\frac{\eta}{20}.
+\]
+
+\subsection{Effective comparison on the compact interval}\label{subsec:eff-compact}
+
+We claim that
+\begin{equation}\label{eq:eff-rate}
+ e^{-m(B(x)+d_e)}\le F_m(x)\le e^{-m(B(x)-d_e)} \qquad (0\le x\le 3).
+\end{equation}
+Write $L_m(s)$ for the pre-limit expression on the left of~\eqref{eq:moment-limit}. We first verify that for every $s\in[\eta/2,1]$,
+\begin{equation}\label{eq:Lm-bounds}
+ |L_m(s)-L(s)|\le\frac{\eta}{2},\qquad
+ |L_m'(s)-\log P(s)|\le\frac{\eta}{10},\qquad
+ \Var_s(\log x)=\frac{L_m''(s)}{m}\le\frac{5}{m\eta}.
+\end{equation}
+Indeed, explicitly
+\[
+ L_m(s)=-s+\frac{\log\Gamma(ms)}{m}-s\log\left(\frac{m}{e}\right)
+ +2\bigl(C_A(s)-C_A(0)\bigr)+\frac1m\log\frac{bh}{(s+b)(h-s)}.
+\]
+For every $y\ge 1$, $-1-\log y\le\log\Gamma(y)-y\log y+y\le 1$: the lower bound follows by integrating $u^{y-1}e^{-u}$ over $[y,y+1]$, and the upper bound by substituting $u=yv$ in $\Gamma(y+1)/y$ and using $(ve^{-v})^{y-1}\le e^{1-y}$. Since $1/m<b<1$, the logarithmic factors cost at most $(5\log m+20)/m$. On $[0,1]$, $|C_A'-C_1'|\le A-1<0.14\zeta$ by the integral in Section~\ref{subsec:small-dims}. For the derivative $L_m'(s)$, besides $2(A-1)$, the error is at most $1/(ms-1)+2/(mb)$, using $\log(y-1)\le(\log\Gamma)'(y)\le\log y$ from Jensen's inequality on a Gamma variable and its reciprocal. For the variance, using $C_A''\le 0$ and the trigamma bound $(\log\Gamma)''(y)\le 1/y+1/y^2$ gives $L_m''(s)/m\le 1/(ms)+1/(ms)^2+2/(mb)^2\le 5/(m\eta)$. All three bounds in~\eqref{eq:Lm-bounds} extend to $s=1$ because $h=1+b>1$.
+
+Now deduce~\eqref{eq:eff-rate}. For the upper bound: when $x\ge\eta$, take $s=s_x$ for $x\le p$ and $s=1$ for $x>p$; then $s\ge p\eta$ and $s\log x-L(s)=B(x)$, and integrating over $[xe^{-1/m},x]$ bounds $F_m(x)$ above by $em\exp(m(L_m(s)-s\log x))$; when $x<\eta$, use $F_m(x)\le 1$ and $B(x)\le 2\eta$.
+
+For the lower bound on $0\le x\le p-4\eta$, put $x'=x+2\eta$ and $s=s_{x'}$. By~\eqref{eq:Lm-bounds} and Chebyshev's inequality, at least half of the $s$-tilted probability mass lies within $\eta$ of $\log x'$ in logarithmic coordinates, since $5/(m\eta)<(0.9\eta)^2/2$. That entire interval lies strictly above $x$, and its integral is at most $2\eta F_m(x)(x'e^\eta)^{ms}$. Using $0<B'\le T<2$ gives $F_m(x)\ge\exp(-m(B(x)+6\eta))$.
+
+For the remaining $x\in(p-4\eta,3]$, compare by monotonicity with $x''=\max(x,p+\eta)$. Then $(1+\log x'')/2\ge\kappa+\eta/2>y_h$, using $\log(1+v)\ge v/(1+v)$ and $p+\eta<1$. In~\eqref{eq:H0-tail}, the logarithm of the prefactor divided by $f_0(0)$, per $m$ in absolute value, is at most
+\[
+ h\log h+2|C_A(h)-C_A(0)|+\frac{5\log m+20}{m}\le 4b+\frac{5\log m+20}{m},
+\]
+using $C_A(1)=C_A(0)$ and $|C_A'|\le 1$ on $[1,h]$. Replacing the exponent $h$ by $1$ costs at most $3b$ per $m$, and including the factor $0.34$ keeps the total cost below $\eta$. Since $x''-x\le 5\eta$, this establishes~\eqref{eq:eff-rate}.
+
+\subsection{Effective inversion, contour shifts, and exponent margins}\label{subsec:eff-margins}
+
+Throughout $m\ge 10^{89}$, monotonicity of the corresponding ratios gives
+\[
+ 10^{15}+100\log m<m\lambda_e,\qquad 5\cdot 10^{-8}m^{1/5}>10\log m,
+\]
+so any prefactor of size $m^{100}e^{10^{15}}$ costs strictly less than $\lambda_e$ per $m$ in the exponent.
+
+At each saddle $\sigma_x\in[-2\epsilon,1-10^{-4}]$ of Section~\ref{subsec:saddles}, we have $10^{-7}\le\Phi_x''(\sigma_x)<10^6$, and $|\Phi_x^{(3)}(\sigma_x+iy)|<2\cdot 10^7$ for $|y|\le 1$ by~\eqref{eq:psi-deriv} and Lemma~\ref{lem:J-circ}. On $|y|\le m^{-2/5}$, the phase of $W(\sigma_x+iy)e^{m\Phi_x(\sigma_x+iy)}$ relative to its positive value at $y=0$ is bounded in modulus by $2m^{-2/5}+(2\cdot 10^7/6)m^{-1/5}<0.01$, so its real part stays positive throughout. On the inner subinterval $|y|\le 10^{-4}/\sqrt m$, the real part is at least $0.9e^{mA_x}$ by the same Taylor estimate. Outside $|y|\le m^{-2/5}$, the absolute integral is at most $2e^{mA_x-5\cdot 10^{-8}m^{1/5}}$, using the vertical drop on $|y|\le 1$, the uniform drop of at least $6\cdot 10^{-8}$ on $|y|\ge 1$, and the bound $2$ on the integrated Gaussian window along every vertical line used here. Consequently, $K(x)\ge e^{mA_x}/m$ uniformly for $x\in[0,x_c]$, which replaces~\eqref{eq:K-saddle} effectively.
+
+On the entire narrow enlarged strip $-\alpha/2\le\Re w\le 1+\alpha/2$ of Lemma~\ref{lem:psi}, $|\psi'|\le 10^{23}$ follows from the cotangent formula and $\sin(\pi\alpha/4)\ge\alpha/2$. Shifting a vertical line by $1/m$ therefore costs at most $e^{10^{14}}$ for each exponential involving a single energy $x\le 1$ (including in the subtracted term $B_H$), and every displaced line stays inside the enlargement because $2\epsilon+1/m<\alpha/2$. The Cauchy denominator costs at most $m$ on the displaced lines and at most $1/\epsilon+3$ on the remaining lines, and integrated windows are bounded by $2$. Notably, neither $\det\Lambda$ nor any count of low-energy atoms enters these prefactors.
+
+Tracking each absorption per $m$ through Sections~\ref{sec:norm}--\ref{sec:recon}:
+\begin{itemize}
+\item In~\eqref{eq:energy-U}, replace $o(m)$ by $m\lambda_e$, since $d_e+(\log 2)/m<\lambda_e$. The net gain in~\eqref{eq:rank-saving} is at least $0.01\log(1.01)-2d_e>0.00008$. In~\eqref{eq:arc-bound}, the three classes and the subtracted sublattice term cost at most a factor $4e^{m\lambda_e}$ after taking the square root of the rate $1.28\cdot 10^{-7}$, leaving $6\cdot 10^{-8}$.
+\item In~\eqref{eq:BH-bounds}, the three gains before fixed prefactors are at least $0.04\epsilon-\lambda_e$, $0.00008-4300\epsilon-\lambda_e$, and $0.15-10^{10}\epsilon^2-4300\epsilon-\lambda_e$; absorbing the factor $6m e^{10^{14}}$ leaves $0.02\epsilon$. In~\eqref{eq:K-total}, summing~\eqref{eq:left-bound} (with its integrated window) and~\eqref{eq:BH-bounds} reduces $0.58\epsilon^2$ to at least $0.57\epsilon^2$. In~\eqref{eq:high-part}, $1.75\epsilon-\lambda_e$ minus a factor $4$ leaves $\epsilon$. Combining with $K(x)\ge e^{mA_x}/m$ yields~\eqref{eq:low-energy} with exponent $0.56\epsilon^2$.
+\item In~\eqref{eq:R-mid}, after dividing by the positive prefactor at $u$, the smallest gain before prefactors is $(0.56-0.501)\epsilon^2$ from the crossed poles. The displaced low integrals cost at most $2me^{10^{14}}$ times the right-hand side of~\eqref{eq:low-energy}, and the other three contributions carry gains $0.58\epsilon^2$, $0.02\epsilon$, and $\epsilon$ with factors at most $2/\epsilon+3$ each; summing leaves $0.05\epsilon^2$. Since $t_2<0.99$, the small-$t$ correction is bounded by $e^{-0.005m+m\lambda_e}U$, and the large-$t$ loss is below $0.028\epsilon^2$. These yield $M\le e^{-0.02m\epsilon^2}N$ and hence~\eqref{eq:gauss-outside} via $N\le 2U$.
+\item The mesh in Section~\ref{subsec:back-to-F} uses at most $3m$ points with factor $e^4$ (as $|1/t-x|\le 4$). For either shift of length $1/8$, the energy changes by at most $10/\sqrt m$ on $X\le 2$ and stays below $3$. Thus the compact part, with or without shift, costs at most $3m e^4\exp(m(d_e+20/\sqrt m-0.015\epsilon^2))U\le e^{-0.01m\epsilon^2}U$.
+\end{itemize}
+
+Finally, $b\sqrt n>10^{14}$, so $\omega_n<10^{-6}$ and $(S_n+1/8)/\sqrt n\le(1+10^{-26})/\pi$ by Section~\ref{sec:tail-radii}. In particular, whenever $X(v)>2$, the shifted length $|v\pm\frac18 u|$ still exceeds $S_n$. Thus~\eqref{eq:F-outside} and both shifted estimates hold with upper bound $2\cdot 10^{-6}U$, which suffices for the contradiction in Lemma~\ref{lem:shift-mod} and for covering. Multiplying the radius ceiling by $1+10^{-26}$ preserves the strict saving $10^{-13}$ since $\tau/(4\pi)>1.19\cdot 10^{-13}$, and likewise preserves $3\cdot 10^{-13}$ for smoothing since $\tau/4=3.75\cdot 10^{-13}$. For $H=\{0\}$, we have $U\le 2$, so the Gaussian sum in~\eqref{eq:gauss-outside} at $t=1$ is at most $2e^{-0.015m\epsilon^2}\le e^{-10^{-25}n}$. This completes the proof of the effective assertion of Theorem~\ref{thm:strict}.
+
+\paragraph{Computational verification.}
+The standalone script \texttt{verify.py} distributed with this paper certifies all $893$ exact integer/rational scalar inequalities (including the $128$ rational parameter boxes of Section~\ref{sec:boxes}, the ranks $1\le n\le 499$, the Euler-accelerated evaluation of $J_*$, the values in Table~\ref{tab:finite-bounds}, and every numerical absorption in Section~\ref{sec:effective}) using exact Python \texttt{fractions.Fraction} arithmetic with zero floating-point rounding, and runs $128$ high-precision diagnostic checks at $80$ decimal digits (or $822$ checks with \texttt{--extended}) via \texttt{mpmath}.
+
+\paragraph{Author contributions and use of AI.}
+Qian Peng and Peiwei Wu conceived the research program, shaped the mathematical framework and proof strategy, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{9}
+\raggedright
+
+\bibitem{ASD19}
+D.~Aggarwal and N.~Stephens-Davidowitz,
+\emph{An improved constant in Banaszczyk's transference theorem},
+preprint (2019), \href{https://arxiv.org/abs/1907.09020}{arXiv:1907.09020}.
+
+\bibitem{B93}
+W.~Banaszczyk,
+\emph{New bounds in some transference theorems in the geometry of numbers},
+Math. Ann. \textbf{296} (1993), 625--635.
+\href{https://doi.org/10.1007/BF01445125}{doi:10.1007/BF01445125}.
+
+\bibitem{CE03}
+H.~Cohn and N.~Elkies,
+\emph{New upper bounds on sphere packings I},
+Ann. of Math. (2) \textbf{157} (2003), 689--714.
+\href{https://doi.org/10.4007/annals.2003.157.689}{doi:10.4007/annals.2003.157.689}.
+
+\bibitem{MR07}
+D.~Micciancio and O.~Regev,
+\emph{Worst-case to average-case reductions based on Gaussian measures},
+SIAM J. Comput. \textbf{37} (2007), 267--302.
+\href{https://doi.org/10.1137/S0097539705447360}{doi:10.1137/S0097539705447360}.
+
+\bibitem{MSD19}
+S.~D. Miller and N.~Stephens-Davidowitz,
+\emph{Kissing numbers and transference theorems from generalized tail bounds},
+SIAM J. Discrete Math. \textbf{33} (2019), 1313--1325.
+\href{https://doi.org/10.1137/18M1210186}{doi:10.1137/18M1210186}.
+
+\bibitem{PW26}
+Q.~Peng and P.~Wu,
+\emph{Sphere packing and a strict asymptotic bound for the Hermite constant},
+Zenodo preprint (2026),
+\href{https://doi.org/10.5281/zenodo.25408059}{doi:10.5281/zenodo.25408059}.
+
+\bibitem{WP26}
+P.~Wu and Q.~Peng,
+\emph{A self-reciprocal Mellin--Fourier kernel for lattice transference and Gaussian smoothing},
+Zenodo preprint (2026),
+\href{https://doi.org/10.5281/zenodo.25529664}{doi:10.5281/zenodo.25529664}.
+
+\end{thebibliography}
+
+\end{document}
