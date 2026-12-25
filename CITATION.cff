@@ -1,44 +1,24 @@
-cff-version: 1.2.0
-message: "Please cite the accompanying paper when using these results or the verification script."
-title: "Transference and Gaussian Smoothing Strictly Below 1/π² and 1/π"
-type: software
-version: "3.1.0"
-date-released: 2026-12-23
-license: MIT
+cff-version: "1.2.0"
+message: "If you use or cite this work, please use the metadata below."
+type: article
+title: "Bounds below 1/π² and 1/π for Lattice Transference and Gaussian Smoothing in High Dimensions"
 authors:
-  - family-names: Peng
-    given-names: Qian
-    email: qianpeng@student.unimelb.edu.au
+  - family-names: "Peng"
+    given-names: "Qian"
     orcid: "https://orcid.org/0009-0009-2486-2485"
-  - family-names: Wu
-    given-names: Peiwei
+    email: "qianpeng@student.unimelb.edu.au"
+  - family-names: "Wu"
+    given-names: "Peiwei"
     orcid: "https://orcid.org/0009-0008-3096-1669"
-contact:
-  - family-names: Peng
-    given-names: Qian
-    email: qianpeng@student.unimelb.edu.au
+version: "4.0.0"
+doi: "10.5281/zenodo.25625047"
+date-released: "2026-12-25"
+license: "CC-BY-4.0"
+repository-code: "https://github.com/zxcipo753/strict-banaszczyk-transference-and-smoothing"
 keywords:
-  - geometry of numbers
-  - lattice transference
-  - covering radius
-  - successive minima
-  - kissing number
-  - inhomogeneous Kronecker
-  - Rankin invariants
-  - smoothing parameter
-  - Mellin transform
-  - Poisson summation
-  - Airy function
-preferred-citation:
-  type: unpublished
-  title: "Transference and Gaussian Smoothing Strictly Below 1/π² and 1/π"
-  year: 2026
-  month: 12
-  authors:
-    - family-names: Peng
-      given-names: Qian
-      email: qianpeng@student.unimelb.edu.au
-      orcid: "https://orcid.org/0009-0009-2486-2485"
-    - family-names: Wu
-      given-names: Peiwei
-      orcid: "https://orcid.org/0009-0008-3096-1669"
+  - "geometry of numbers"
+  - "lattice transference"
+  - "Gaussian smoothing parameter"
+  - "Banaszczyk theorem"
+  - "Poisson summation"
+  - "saddle-point analysis"

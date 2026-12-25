@@ -257,7 +257,7 @@ def finite_checks():
     check(Q(".02218") < j1l and j1h < Q(".02219"), "sharp endpoint J")
     check((exp_bounds(Q(".02219") + Q(20,2048))[1]/lo + Q(1, 768))**2
           < Q(".109"), "uniform 16384 ceiling")
-    # No floating point in the comparisons behind (33).
+    # No floating point in the comparisons for the all-rank estimates.
     g = log_bounds(9)[1]
     check(Q(".19")**3*16384 < Q("4.83")**3, "uniform exponential bound")
     for n in range(1, 500):
@@ -307,7 +307,7 @@ def finite_checks():
         val = j_enclosure(z)[1]
         cover = exp_bounds(val+Q(12,2048)*z*z)[1]/lo
         full = exp_bounds(val+Q(20,2048)*z*z)[1]/lo + 1/(6*sqrt_bounds(n)[0])
-        # Augment (34) by the independent turning-region estimates.
+        # Augment the Mellin bounds by the independent turning-region estimates.
         # Exponential intervals are rounded outward before taking squares.
         step=Q(1,10**21)
         check((z-step)**3 < Q(16384,n) <= z**3, "two-sided root for radii")
@@ -496,6 +496,12 @@ def row_check(row):
     logm=log_bounds(m)[1]
     K=log_bounds(10**9*sqrt_bounds(m)[1]*logm)[1]
     cap=B+(K+logm/2+log_bounds(4)[1])/m
+    # Two extra scalar bounds for the phase polynomial (Theorem A).
+    theta=Q(2,10**9)
+    check(K+log_bounds(10)[1] < m*(L-B-theta),
+          "phase: forward absorption")
+    check(m*(R-sig-2*cap-theta) > 10,
+          "phase: two-direction contraction")
     check(K+log_bounds(4)[1]<m*(L-B) and
           R-sig>2*cap and R-2*cap>Q(".000077"),
           "two-sided absorption and the minimum case")
@@ -561,6 +567,9 @@ def coupled_constants():
     Y,H=Yrect,Hrect
     m=Q(10**7)
     logm=log_bounds(m)[1]
+    check(30000 + 101*(1000+501*40000) < 25*10**8 and
+          251 < exp_bounds(10)[0] and lo*sqrt_bounds(3)[0]>5,
+          "phase polynomial and derivative constants")
     sector_certificate()
     cs_strip()
     check(lo**3/12>Q("2.58") and
@@ -736,7 +745,7 @@ def sector_certificate():
 
 
 def cs_strip():
-    # Refined vertical descent (the smaller first proof only needs (7)).
+    # Refined vertical descent (the smaller first proof only needs the rough descent).
     for i in range(15):
         t=Q(i+1,10)
         check(min(1/th/(1+t*t)**2,tl/cosh_hi(th*t)**2)>
@@ -910,7 +919,7 @@ def bent_tests(Z, P, D, near, extended):
                       "absolute drop on reflected path")
         print("Gap",mp.nstr(shift,5),"sampled gain / target",mp.nstr(worst,9),
               "reflected endpoint",mp.nstr(smax,13))
-        # P1.1: verify A_0^r <= phi_0(0) = -r - a*d/(1+d) <= -r while phi_0(1) = log(T) > 0.
+        # verify A_0^r <= phi_0(0) = -r - a*d/(1+d) <= -r while phi_0(1) = log(T) > 0.
         s0_ref = mp.findroot(lambda s: pt(s), (mp.mpf("-.0015"), mp.mpf(".01")))
         A0_ref = (D(s0_ref) + rev(s0_ref)).real
         phi0_at_0 = -r - ax*d/(1+d)
@@ -921,7 +930,7 @@ def bent_tests(Z, P, D, near, extended):
                              (mp.mpf("-.0015"), mp.mpf(".01")))
         check((D(s0_ord) + tilt(s0_ord)).real <= mp.mpf("1e-50"),
               "ordinary zero endpoint at x=0")
-    # P1.1: verify that for J = 0.8 Z^n at alpha = 21/20, sqrt(alpha)*theta(alpha) > theta(1),
+    # verify that for J = 0.8 Z^n at alpha = 21/20, sqrt(alpha)*theta(alpha) > theta(1),
     # demonstrating why the multiplier e^{m(q-1-log q)} is required in the finiteness proof.
     th1 = 2*mp.fsum(mp.exp(-mp.pi*(mp.mpf(".8")*k)**2) for k in range(30)) - 1
     a_test = mp.mpf(21)/20
@@ -1342,7 +1351,7 @@ def turning_errors():
     check(tiling < Q(".033") < Q(".04") < sine/(1+3*sine),
           "translated turning shell estimate")
     check(144-Q(58,20)>8+22*6, "first shell")
-    # P1.3: uniform Airy positivity constants across Ranges 1-3.
+    # uniform Airy positivity constants across Ranges 1-3.
     check((1+Q(1,20*24))**(-5) > Q(".98") and 1/exp_bounds(1+Q(3,8000))[1] > Q(1,3),
           "Airy range-1 H and exponential lower bounds")
     check(Q("1.003")**2 < Q("1.007") and Q(".99")*Q("1.003") < 1
@@ -1375,7 +1384,7 @@ def turning_transference():
     logm_lo, logm_hi = log_bounds(m)
     check(Q(1,4)*sqrt_bounds(Q(2)/D)[1] < 1 and
           1/(2/hi-1/D)+(1+logm_hi)/D**2 < 2, "outer ball estimate")
-    # P1.4: exact D>=150 pointwise lower bound F_m^+(x) >= m^{-50} e^{-m B(x)}
+    # exact D>=150 pointwise lower bound F_m^+(x) >= m^{-50} e^{-m B(x)}
     # on x in [p-30/D, p], replacing the unstated Chebyshev argument.
     check(1/th - 30/D > Q(".43"), "D=150 interior energy > 0.43")
     check(1 + log_bounds(Q(16,m))[1] + 1 + Q(8,D**2) < 1 + log_bounds(Q(".43"))[0]
@@ -1452,7 +1461,7 @@ def airy_diagnostics(near, extended):
     for j in range(1,5):
         a=mp.airyaizero(j)
         near(-mp.airyai(a,1)*mp.airybi(a),1/mp.pi,"Airy residue identity")
-    # P1.3: verify s0(x)^2 ~ m*Delta_x/u0^2 and s+(x) < 2*s0(x) in Range 2 (z0 >= 1).
+    # verify s0(x)^2 ~ m*Delta_x/u0^2 and s+(x) < 2*s0(x) in Range 2 (z0 >= 1).
     for D_val in (20, 50):
         m_val = mp.mpf(D_val)**3
         h_val, A_val, c_val = 1+2/m_val, 1+20/m_val, 16/m_val
@@ -1753,7 +1762,7 @@ def relative_constants():
     check(a*d1/2+min(0,E-Q(".90")*d1**2)*u>L
           and (E-a*d1/(d1-u))*u>L,"relative return gains")
     v=Q(".00051")
-    check(hi*H-g>Q(".00095") and 2*hi*H+a*d1*d1/Q(".5")**2<Q(".00269")
+    check(lo*H-g>Q(".00095") and 2*hi*H+a*d1*d1/Q(".5")**2<Q(".00269")
           and H*hi*(1+trig(hi*Q(".05"))[1])+a*d1*d1/Q(".5")**2<Q(".00160")
           and g<tl*Q(".0005")*Q(".63") and
           g-H*hi**3*Q(".0005")**2/2-a*d1**2/(d1-v)**2>0,
@@ -1780,7 +1789,7 @@ def relative_constants():
     check(Q(".000045")>L and Q(".000010")<Q(".000045")-Q(".00003")
           and 2*10**7*(L-Q(".045e-6")-Q(".15e-6")) >
              Q("1.5")+log_bounds(2*10**8)[1]/19,"relative reconstruction")
-    # P1.4/P2.3: relative contour endpoint, reciprocal distance, pole clearance, and prefactor.
+    # relative contour endpoint, reciprocal distance, pole clearance, and prefactor.
     check(Q(".63")*Q(".0005") > t and u - Q(".0005") > Q(".005")
           and d1 - Q(".0005") > Q(".017") and a*d1**2/Q(".017")**2 < Q(".00011")
           and Q(".26") - Q(".231") - Q(".011") == Q(".018") and Q(".018") - Q(".000010") > L
