@@ -2,7 +2,7 @@
 
 Qian Peng and Peiwei Wu
 
-The [archived paper of December 23, 2026](https://doi.org/10.5281/zenodo.25545745) precedes the expansion of December 25, 2026. The expansion includes Theorems A and B. The archive identifies the earlier paper only.
+The [archived paper of December 23, 2026](https://doi.org/10.5281/zenodo.25625047) precedes the expansion of December 25, 2026. The expansion includes Theorems A and B. The archive identifies the earlier paper only.
 
 ## Manuscript
 
