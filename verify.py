@@ -936,7 +936,7 @@ def bent_tests(Z, P, D, near, extended):
     a_test = mp.mpf(21)/20
     tha = 2*mp.fsum(mp.exp(-mp.pi*a_test*(mp.mpf(".8")*k)**2) for k in range(30)) - 1
     check(mp.sqrt(a_test)*tha > th1 + mp.mpf(".004"),
-          "large-alpha finiteness counterexample confirms missing alpha^m factor")
+          "large-alpha theta comparison for the scaled cubic lattice")
     for u in map(mp.mpf,("0",".03",".125",".25",".38",".97")):
         z=mp.cospi(2*u)
         near(z*z,(1+mp.cospi(4*u))/2,"doubling the translate")
@@ -1385,7 +1385,7 @@ def turning_transference():
     check(Q(1,4)*sqrt_bounds(Q(2)/D)[1] < 1 and
           1/(2/hi-1/D)+(1+logm_hi)/D**2 < 2, "outer ball estimate")
     # exact D>=150 pointwise lower bound F_m^+(x) >= m^{-50} e^{-m B(x)}
-    # on x in [p-30/D, p], replacing the unstated Chebyshev argument.
+    # on x in [p-30/D, p], using the variance bound below.
     check(1/th - 30/D > Q(".43"), "D=150 interior energy > 0.43")
     check(1 + log_bounds(Q(16,m))[1] + 1 + Q(8,D**2) < 1 + log_bounds(Q(".43"))[0]
           and 8*D > 66, "D=150 saddle bracketing")
