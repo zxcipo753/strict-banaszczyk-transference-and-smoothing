@@ -2,8 +2,7 @@
   "title": "Bounds below 1/π² and 1/π for Lattice Transference and Gaussian Smoothing in High Dimensions",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "4.0.0",
-  "publication_date": "2026-12-25",
+  "version": "4.1.0",
   "access_right": "open",
   "license": "CC-BY-4.0",
   "creators": [
@@ -18,13 +17,15 @@
       "affiliations": []
     }
   ],
-  "description": "<p>For every full-rank Euclidean lattice L of dimension n ≥ 3×10<sup>9</sup>, the covering product μ(L)λ<sub>1</sub>(L*) and all complementary products λ<sub>j</sub>(L)λ<sub>n−j+1</sub>(L*) are strictly less than n(π<sup>−2</sup> − 0.00010504). For any point outside L, we obtain the same bound on its distance to L times the length of a dual vector whose phase is more than 1/3 − e<sup>−n/10<sup>9</sup></sup>/200 from an integer; the limiting phase 1/3 is optimal (Theorem A). We also prove η<sub>δ</sub>(L)λ<sub>1</sub>(L*) &lt; √n(π<sup>−1</sup> − 0.000165) for δ ≥ e<sup>−0.0000385 n</sup> and give a bound for every positive error.</p><p>The proof compares two tilted Poisson integrals on a finite contour, including the range where one saddle crosses the edge of the strip. For a related continuous Fourier integral problem we determine the sharp Airy correction and the limiting distribution of log radius for all near minimizers (Theorem B).</p>",
+  "description": "<p>For every full-rank Euclidean lattice of dimension n ≥ 800,000 the covering product and all complementary products of successive minima are less than n(π<sup>−2</sup> − 0.00000286). From dimension 200,000,000 the saving exceeds 0.00017507. A single Gaussian comparison gives a smoothing bound for every positive error and bounds for the Hermite and Rankin invariants and translated lattice point counts. From dimension 4,000,000 a dual vector detects a prescribed hole with a uniform lower bound on phase separation tending to the optimal 1/3.</p><p>A six-harmonic tilt and a polygonal contour reduce the strict bounds to finite estimates. Signed Cauchy reconstruction retains the favorable contribution of a reflected pole. We bound the possible saving in a class of scalar comparisons, prove a two-sided obstruction for radial Fourier pairs and determine the minimum degrees 67 and 553 for a one-sided polynomial sign test in dimensions 1,000 and 10,000. For a continuous Fourier integral problem we give the sharp Airy correction and the limiting law of the logarithmic radius.</p>",
   "keywords": [
     "geometry of numbers",
     "lattice transference",
     "Gaussian smoothing parameter",
     "Banaszczyk theorem",
     "Poisson summation",
-    "saddle-point analysis"
+    "saddle-point analysis",
+    "Fourier sign uncertainty",
+    "Airy function"
   ]
 }

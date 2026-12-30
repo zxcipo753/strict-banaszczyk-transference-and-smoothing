@@ -10,10 +10,11 @@ authors:
   - family-names: "Wu"
     given-names: "Peiwei"
     orcid: "https://orcid.org/0009-0008-3096-1669"
-version: "4.0.1"
-# Earlier December 23, 2026 edition: 10.5281/zenodo.25625047
-date-released: "2026-12-25"
-license: "CC-BY-4.0"
+version: "4.1.0"
+# Manuscript date December 23, 2026
+# Archived v3.1.0 DOI 10.5281/zenodo.25545745
+# Archived v4.0.0 DOI 10.5281/zenodo.25625047
+license: "MIT"
 repository-code: "https://github.com/zxcipo753/strict-banaszczyk-transference-and-smoothing"
 keywords:
   - "geometry of numbers"

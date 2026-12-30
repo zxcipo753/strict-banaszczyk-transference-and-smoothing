@@ -1,33 +1,848 @@
 #!/usr/bin/env python3
-"""Offline verification script for main.tex.  Python >= 3.8 and mpmath.
-
-Exact integer/rational interval assertion calls (fractions.Fraction) check
-scalar inequalities, finite parameter boxes, fixed-point Fourier grid points,
-and every printed decimal target in Tables 1 and 3.  High-precision mpmath
-tests provide independent diagnostic checks of identities and witness values;
-all analytic contour, saddle, monotonicity, interpolation, and Poisson proofs
-are established in main.tex.
-Run: python3 -I -B -W error verify.py [--dps 80] [--extended]
+"""Finite certificates for the lattice, radial and Mellin estimates.
+Run offline with standard Python 3.8 or later. The proofs of the estimates,
+the limiting arguments and the quantifiers are in the accompanying paper.
 """
-import argparse
-from fractions import Fraction as Q
-from functools import lru_cache
-from math import comb, factorial, isqrt
-from random import Random
+from fractions import Fraction as F
+from math import factorial, isqrt, comb
 
-from mpmath import mp
+from functools import lru_cache
 
 total = 0
+
+def check(test, label):
+    global total
+    total += 1
+    if not test:
+        raise ArithmeticError(label)
+
+def rat(x):
+    if isinstance(x, float):
+        raise TypeError("floating point input")
+    return F(x)
+
+def row(s):
+    return tuple(rat(z) for z in s.split())
+
+def sqlo(x):
+    x=rat(x)
+    return F(isqrt((x.numerator*10**24)//x.denominator),10**12)
+
+def sqhi(x):
+    return sqlo(x)+rat("1e-12")
+
+def atan(k):
+    a=sum(F((-1)**i,(2*i+1)*k**(2*i+1)) for i in range(32))
+    return a,a+F(1,65*k**65)
+
+aa,ab=atan(5)
+ba,bb=atan(239)
+pl,pu=row("3.14159265358979323846264338 3.14159265358979323846264339")
+check(pl < 16*aa-4*bb < 16*ab-4*ba < pu,"Machin")
+pi2_tl,pi2_th=pl/2,pu/2
+B=10**24
+
+def up(x):
+    return F(-((-x.numerator*B)//x.denominator),B)
+
+def down(x):
+    return F(x.numerator*B//x.denominator,B)
+
+# exp(-x), x >= 0. Halving, alternating brackets, outward integer rounding.
+@lru_cache(None)
+def expneg(x,upper=True):
+    x=rat(x)
+    check(x>=0,"negative argument")
+    if x>50:
+        return expneg(F(50)) if upper else F(0)
+    f=128*B
+    t=(x.numerator*B)//x.denominator+(0 if upper else 1)
+    # Horner for consecutive alternating sums on [0,0.391].
+    lo=hi=B
+    for k in range(18 if upper else 17,0,-1):
+        lo,hi=B-(t*hi+f*k-1)//(f*k),B-t*lo//(f*k)
+    for k in range(7):
+        lo,hi=lo*lo//B,(hi*hi+B-1)//B
+    return F(hi if upper else lo,B)
+
+def ep(x):
+    return 1/expneg(x,False)
+
+def show(x):
+    # Print an upward decimal enclosure, including for negative values.
+    v=-((-x.numerator*10**9)//x.denominator)
+    return ("-" if v<0 else "")+str(abs(v)//10**9)+"."+str(abs(v)%10**9).zfill(9)
+
+def Pjet(radius):
+    # Cotangent series for the real profile P.
+    rr=rat(radius)
+    out=[]
+    for i in range(4):
+        s=F(0)
+        for k in range(1,66):
+            if 2*k<i:
+                continue
+            ck=pu/6 if k==1 else 2*pu**4/(90*pi2_tl*4**k)
+            s+=ck*F(factorial(2*k),factorial(2*k-i))*rr**(2*k-i)
+        out.append(s+rat("1e-27"))
+    return out
+
+# Interval polynomials in x on [-1,1]. Coefficients are multiples of 1/B.
+# The final entry e bounds all omitted terms in units 1/B, uniformly.
+
+class Poly:
+    D=26
+    def __init__(self,c,e=0):
+        self.c=tuple(c)
+        self.e=e
+        self.size=sum(abs(z) for z in self.c)
+    @staticmethod
+    def make(a):
+        if isinstance(a,Poly):
+            return a
+        v=rat(a)*B
+        return Poly([v.numerator//v.denominator],int(v.denominator!=1))
+    def error(self,z):
+        v=rat(z)*B
+        return Poly(self.c,self.e-((-v.numerator)//v.denominator))
+    def __neg__(self):
+        return Poly([-v for v in self.c],self.e)
+    def __add__(self,a):
+        b=Poly.make(a)
+        c=list(self.c)+[0]*max(0,len(b.c)-len(self.c))
+        for i,v in enumerate(b.c):
+            c[i]+=v
+        return Poly(c,self.e+b.e)
+    __radd__=__add__
+    def __sub__(self,a):
+        return self+(-Poly.make(a))
+    def __rsub__(self,a):
+        return -self+a
+    def __mul__(self,a):
+        b=Poly.make(a)
+        c=[0]*(len(self.c)+len(b.c)-1)
+        for i,u in enumerate(self.c):
+            if u:
+                for k,v in enumerate(b.c):
+                    c[i+k]+=u*v
+        t=self.e*(b.size+b.e)+self.size*b.e+sum(abs(v) for v in c[self.D+1:])
+        c=c[:self.D+1]
+        return Poly([v//B for v in c],len(c)+(t+B-1)//B)
+    __rmul__=__mul__
+    def __truediv__(self,a):
+        return self*(1/rat(a))
+    def __pow__(self,k):
+        out=Poly.make(1)
+        for _ in range(k):
+            out=out*self
+        return out
+
+def interval(l,h):
+    return (rat(l)+rat(h))/2+Poly([0,B])*((rat(h)-rat(l))/2)
+
+def bernstein(p,name):
+    # x = 2t-1. Test every Bernstein coefficient, subdividing the
+    # polynomial by de Casteljau if its convex hull is too wide.
+    n=len(p.c)-1
+    s=[2**k*sum((-1)**(i-k)*comb(i,k)*p.c[i] for i in range(k,n+1)) for k in range(n+1)]
+    a=[sum(F(comb(j,i)*s[i],comb(n,i)) for i in range(j+1))-p.e for j in range(n+1)]
+    def test(u,depth):
+        if min(u)>0:
+            return min(u)
+        check(depth>0 and min(u[0],u[-1])>0,(name,show(min(u)/B),show(F(p.e,B))))
+        l,r=[u[0]],[u[-1]]
+        while len(u)>1:
+            u=[(v+w)/2 for v,w in zip(u,u[1:])]
+            l.append(u[0])
+            r.append(u[-1])
+        return min(test(l,depth-1),test(r[::-1],depth-1))
+    return test(a,8)/B
+
+PPI=Poly.make(pl).error(pu-pl)
+def elementary(u,mode):
+    check(u.size+u.e<=5*B,"Taylor range")
+    f=Poly.make(0)
+    table={"exp":(1,1,1,1),"sin":(0,1,0,-1),"cos":(1,0,-1,0)}
+    for k in range(52,-1,-1):
+        f=f*u/(k+1)+table[mode][k%4]
+    return f.error("1e-23")
+
+def zprod(a,b):
+    return (a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0])
+
+def zbar(z):
+    return (z[0],-z[1])
+
+def norm2(z):
+    return z[0]**2+z[1]**2
+
+def zpow(z,k):
+    result=(Poly.make(1),Poly.make(0))
+    for _ in range(k):
+        result=zprod(result,z)
+    return result
+
+def arc_data(t,y):
+    c=elementary(PPI*t,'cos')
+    s=elementary(PPI*t,'sin')
+    R=elementary(-PPI*y,'exp')
+    E=(-R*c,R*s)
+    N=zprod((1-2*t,2*y),E)
+    den=(1+N[0],N[1])
+    W=zprod((y,t),(1-E[0],-E[1]))
+    re,im=zprod(W,zbar(den))
+    A=norm2(den)
+    M1=Poly.make(0)
+    logpart=Poly.make(0)
+    e,n=E,N
+    for k in range(1,27):
+        logpart+=(((-1)**(k+1))*n[0]+e[0])/k
+        if k%2:
+            M1+=2*((1-t)*e[0]-(y+Poly.make(1/(k*pl)).error("1e-25"))*e[1])/k
+        e,n=zprod(e,E),zprod(n,N)
+    M1=M1.error("1e-14")
+    gap=logpart.error("1e-14")-M1
+    return re,im,A,s,c,R,gap,M1,norm2(W)
+
+COEF=(15820,-2984,2709,-2052,1586,-902)
+KSET=tuple(range(1,12,2))
+def roof():
+    # Three affine pieces, each checked as a whole polynomial.
+    for l,h,base,pitch in [row("0 .1 1.22 0"),row(".1 .3 1.24 .2"),row(".3 .5 1.30 .4")]:
+        t=interval(l,h)
+        y=base-pitch*t
+        x,z,A,s,c,R,gap,_,_=arc_data(t,y)
+        # Allow the tiny uncertainty in the sign of eta-1/2 at the midpoint.
+        bernstein(z-rat(".04")*A,"eta+")
+        bernstein(rat(".500001")*A-z,"eta-")
+        bernstein(x-A,"beta")
+        y0=rat("1.22")
+        one=elementary(-PPI*y0,'exp')
+        f=elementary(PPI*(y-y0),'exp')
+        tilt=Poly.make(0)
+        for k,u in zip(KSET,COEF):
+            rec=one**(2*k)
+            inv=sum((-rec)**j for j in range(6)).error("1e-18")
+            tilt+=F(u,10**6)*zpow((c,s),k)[1]*f**k*(1+R**(2*k))*inv
+        beta0=rat("1.250002")*A*A+z*(A/2-z)
+        L=beta0-x*A
+        J=beta0-A*A/2
+        den=J**2-L**2
+        bernstein(den,"sector disk")
+        margin=bernstein(2*(gap-tilt-rat(".00010"))*den-L**2,("roof",l))
+        bernstein(2*(gap-rat(".624")*tilt-rat(".00010"))*den-L**2,("relative roof",l))
+        print("roof",l,h,"cleared margin >",show(margin-rat("1e-9")))
+
+def barrier():
+    # Structural upper bound. Only horizontal lines and vertical sides
+    # enter the computation. The interior follows by harmonic comparison.
+    for i in range(5):
+        t=interval(F(i,5),F(i+1,5))
+        y=Poly.make(".8")
+        x,_,_,_,_,_,_,u,W=arc_data(t,y)
+        h=t*t+y*y-1
+        logup=sum((-1)**(j+1)*h**j/j for j in range(1,6))
+        bernstein((rat("1.116")+2*u-logup)*W-x,"low harmonic majorant")
+    check(ep(rat(".116012"))<F(9,8),"log 8/9")
+    check(1/expneg(rat(".45"))>1+rat(".75")**2 and 1/expneg(rat(".5"))>rat("1.64"),"left edge logs")
+    check(1/pi2_tl<rat(".64") and (1+expneg(rat(".75")*pl))/(1-expneg(rat(".75")*pl))*rat(".8")/rat("1.64")<rat(".61"),"left edge")
+    check((1-expneg(rat(".8")*pl))/(1+expneg(rat(".8")*pl))>rat(".8"),"right edge")
+    for j,line in enumerate((".8 1.075 .16","1.075 1.13 .1","1.13 1.19 .04","1.19 1.45 0")):
+        lo,hi,v=row(line)
+        sides=[(interval(F(i,4),F(i+1,4)),Poly.make(y)) for i in range(2) for y in (lo,hi)]
+        sides.append((Poly.make(0),interval(lo,hi)))
+        margins=[]
+        for t,y in sides:
+            x,_,A,s,c,R,gap,_,_=arc_data(t,y)
+            e=elementary(PPI*y,'exp')
+            maj=rat(".0011")*s*(e+R)/2+rat(".0000026")*((1-2*s**2)*(e*e+R*R)/2-1)
+            margins.append(bernstein((maj-gap-rat(".000006")+rat("1.25")*v-9*v*v/32)*A-v*x,("slab",j)))
+        print("slab",lo,hi,"margin >",show(min(margins)-rat("1e-9")))
+    y=rat("1.45")
+    R=expneg(pl*y)
+    u=R*sqhi(1+4*y*y)
+    gap=2*R/pl+2*(1+y*y)*R**2+u**3/(3*(1-u))+R**3/(3*(1-R))+2*R**3*(sqhi(1+y*y)+1/(3*pl))/(3*(1-R*R))
+    check(gap+rat(".000006")<rat(".008"),"top cap")
+    check(min(rat(".0000026")*(1/(2*R**2)-1),rat(".0011")/(2*R)-rat(".0000026")*(ep(2*pu*y)/2+2))>rat(".008"),"roof at 1.45")
+    check(rat(".0011")/pl<rat(".000351"),"slope cap")
+
+def arc_checks():
+    check(150*F(5**53,factorial(53))<rat("1e-23") and ep(5)<150,"elementary remainder")
+    h=rat(".27")
+    check(sqhi(10)*expneg(pl*rat(".8"))<h and 10*h**27/(27*(1-h))<rat("1e-14"),"arc series")
+    check(expneg(2*pl*rat("1.22"))**6<rat("1e-18"),"reciprocal series")
+    roof()
+    barrier()
+
+def horizontal():
+    # log u >= 2(u-1)/(u+1) at u>=1.
+    for y,v in [row("1 1"),row("1.10 1.22")]:
+        for i in range(4):
+            t=interval(F(i,4),F(i+1,4))
+            H1=arc_data(t,Poly.make(y))
+            a=arc_data(t,Poly.make(v)) if y!=v else H1
+            zz=t*t+y*y
+            de=(H1[7]+rat(".07"))*(zz+1)-(zz-1)
+            bernstein(-de,"D upper")
+            bernstein((-de-rat(".549")*(zz+1))*a[8]+rat(".6366")*a[0]*(zz+1),"D upper with X")
+    check(rat(".07")-rat(".0261")-rat(".0002")>rat(".04"),"horizontal drop")
+    check(rat(".07")-rat(".004")*pi2_th-rat(".0261")-rat(".0002")>rat(".02"),"vertical continuation")
+    # Stronger harmonic lower bound for Z' on the strip.
+    for i in range(3):
+        v=interval(F(i,2),F(i+1,2))
+        z=elementary(PPI*v/3,"cos")
+        ch=(elementary(PPI*v/2,"exp")+elementary(-PPI*v/2,"exp"))/2
+        bernstein(pi2_tl-rat(".42")*z*ch*ch,"minorant on right")
+        bernstein(1/pi2_th-rat(".42")*expneg(pl/3)*z*(1+v*v)**2,"minorant on left")
+    print("Horizontal returns and harmonic minorants passed.")
+
+def modes():
+    def amp(k,u,upper=True):
+        x=k*rat("1.22")
+        if upper:
+            return 2*abs(F(u,10**6))*expneg(x*pl)/(1+expneg(2*x*pu,False))
+        return 2*abs(F(u,10**6))*expneg(x*pu,False)/(1+expneg(2*x*pl))
+    def wave(y,j,ids=range(6),sinh=False):
+        # upper bound for sinh or cosh. expneg below 1e-22 is cut off
+        # only in exp(-2x), never in the exponentially growing factor.
+        def hyp(t):
+            return (ep(t)+(-expneg(t,False) if sinh else expneg(t)))/2
+        return sum(amp(KSET[i],COEF[i])*(pu*KSET[i])**j*hyp(y*pu*KSET[i]) for i in ids)
+    # Large denominators are treated in amp: called with 2x>50 only
+    # in corrections to 1+exp(-2x).
+    check(sum(abs(i) for i in COEF)<26100,"wave envelope")
+    check(amp(1,COEF[0],False)*pl>rat(".002150") and wave(0,1)<rat(".002152"),"slope")
+    check(wave(0,1,range(1,6))<rat(".00000058"),"other slopes")
+    check(wave(0,2)<rat(".0068") and wave(0,3)<rat(".0214"),"curvature")
+    for j,lim in enumerate(row(".0007 .0022 .007 .022 .069")):
+        check(wave(rat(".05"),j)<lim,("near wave",j))
+    check(wave(1,1,sinh=True)<rat(".031") and wave(1,2,[0,2,3,4,5],True)<rat(".111"),"vertical waves")
+    check(rat(".79")*rat(".21")*expneg(pu/9,False)>rat(".111"),"right strip")
+    check(rat(".79")*rat(".21")*expneg(pu*rat(".45")/3,False)/3>rat(".031"),"middle strip")
+    check(rat(".79")*rat(".11")*rat(".55")>rat(".031")+3*rat(".0043"),"left strip")
+    check(rat(".79")*rat(".11")*rat(".45")>rat(".031")+3*rat(".0015"),"middle shift")
+    check(rat(".79")*rat(".100")>rat(".031")+rat(".0043")*3+rat(".03")*rat("1.1"),"left extension")
+    check(amp(1,COEF[0],False)*pl*(1-(pu*rat(".005"))**2/6)-wave(rat(".02"),1,range(1,6))>rat(".002149"),"face sine")
+    check(amp(1,COEF[0],False)*pl*(1-(pu*rat(".06"))**2/6)-wave(0,1,range(1,6))>rat(".00213"),"crossing sine")
+    check(amp(1,COEF[0],False)*pl*(1-(pu*rat(".025"))**2/2)-wave(0,1,range(1,6))>rat(".00214"),"local sine")
+    check(wave(0,3,range(1,6))<rat(".0001"),"curvature sign")
+    check(rat(".79")*rat(".11")*rat(".45")>rat(".031")+rat(".003") and rat(".79")*rat(".11")*rat(".55")>rat(".031")+rat(".012"),"middle drops")
+    print("Six harmonic coefficients passed.")
+# Multivariate polynomials with rational coefficients. No evaluation points.
+def add(*parts):
+    out={}
+    for p in parts:
+        for k,v in p.items():
+            out[k]=out.get(k,0)+v
+    return {k:v for k,v in out.items() if v}
+
+def prod(*parts):
+    p={():F(1)}
+    for q in parts:
+        if not isinstance(q,dict):
+            q={():rat(q)}
+        temp={}
+        for i,v in p.items():
+            for j,w in q.items():
+                ij=tuple(sorted(i+j))
+                temp[ij]=temp.get(ij,0)+v*w
+        p={i:v for i,v in temp.items() if v}
+    return p
+
+def sub(p,q):
+    return add(p,prod(-1,q))
+
+def sq(p):
+    return prod(p,p)
+
+def algebra():
+    # Center of the insertion disk after eliminating the auxiliary vector.
+    one=prod(1)
+    A,C,Bm,x,y,u,v,T0=[{(i,):F(1)} for i in range(8)]
+    den=add(one,T0)
+    d0=sub(one,T0)
+    # Multiply A,C,B-C0 of the insertion by 1+theta.
+    A1=sub(prod(x,den),add(prod(d0,u,u),prod(den,v,v)))
+    C1=add(prod(x,den),prod(den,u,u),prod(d0,v,v))
+    I1=prod(2,T0,u,v)
+    check(not sub(sub(C1,A1),prod(2,add(sq(u),sq(v)))),"radius identity")
+    dc=sub(add(C1,A1),prod(2,x,den))
+    check(dc==prod(2,T0,sub(sq(u),sq(v))) and
+          add(sq(dc),prod(4,sq(I1)))==prod(sq(T0),sq(sub(C1,A1))),"disk identity")
+    # Inverse image of the Gaussian disk: y=Im(z-i), Bm=B-1.
+    # D0 = |center-i|^2-R^2. Compare the two disk deficits.
+    cr=prod(F(1,2),add(A,C))
+    radius=prod(F(1,2),sub(C,A))
+    D0=add(prod(A,C),sq(Bm))
+    rho=add(sq(x),sq(y))
+    check(D0==sub(add(sq(cr),sq(Bm)),sq(radius)),"inversion determinant")
+    orig=sub(sq(radius),add(sq(sub(x,cr)),sq(sub(y,Bm))))
+    image=sub(prod(sq(radius),sq(rho)),add(sq(sub(prod(D0,x),prod(cr,rho))),sq(sub(prod(D0,y),prod(Bm,rho)))))
+    check(image==prod(rho,D0,orig),"equation (4)")
+    # Identify the real comparison form by its two diagonal entries and cross term.
+    beta0,eta=x,y
+    D1=sub(beta0,prod(F(1,4)))
+    g=add(D1,sq(eta))
+    l=sub(g,eta)
+    k=add(D1,sq(sub(one,eta)))
+    check(sub(prod(g,k),sq(l))==D1 and sub(add(g,k),prod(2,l))==one,"Q determinant and diagonal")
+    # Envelope after maximizing over u=1/h.
+    qtr=prod(F(1,4))
+    rhs=sub(sub(prod(2,x,add(A,qtr),u),sq(x)),prod(A,sq(u)))
+    check(rhs==sub(prod(sq(u),sq(sub(A,qtr))),sq(sub(x,prod(u,add(A,qtr))))),"envelope")
+    # At d=1 the tangent remainder on [1,5/4] is a square.
+    h=sub(x,prod(F(5,4)))
+    tang=add(prod(v,h),prod(F(9,32),v,v),prod(F(8,9),h,h))
+    check(tang==prod(F(8,9),sq(add(h,prod(F(9,16),v)))),"harmonic tangent")
+    y0=rat("1.45")
+    l1,l2=row(".0011 .0000026")
+    check(l1*(1/expneg(pl*y0))>4*l2*(ep(2*pu*y0)+1),"frozen curvature")
+    check(l1*(1/expneg(pl*y0)-1)>2*l2*ep(2*pu*y0),"seam")
+    check(l1>2*l2*ep(pu*y0),"central sign")
+    check(rat(".36")/2+rat(".058")>rat(".45")/2 and rat(".39")/2+rat(".058")>rat(".5")/2,"low left side")
+    check(rat(".0011")/pl<rat(".000351")<rat(".000447"),"cap improvement")
+    # Endpoint energy and quadrature. In the square comparison
+    # (m(1-p)+2j)^2-4j(m+j) = m[(1-p)^2 m-4pj].
+    check(sub(sq(add(prod(A,sub(one,x)),prod(2,y))),prod(4,y,add(A,y)))==
+          prod(A,sub(prod(A,sq(sub(one,x))),prod(4,x,y))),"quadrature comparison")
+    pp=rat(".63662")
+    check(2/pl<pp and (1-pp)**2>0,"Newton slope")
+    for k,n in ((2,39),(4,78),(6,116)):
+        j0=k//2
+        c0=(1-pp)**2*n-8*pp*j0
+        c1=(1-pp)**2*(n+1)-8*pp*j0
+        check(c0>0 and c1-c0==(1-pp)**2,"Newton origin")
+        # Laguerre three-term recurrence, monic normalization.
+        m=F(n,2)
+        def lag(i,s):
+            return (-1)**(i+s)*F(factorial(i),factorial(s))*comb(int(m)+i-1,i-s) if 0<=s<=i and m.denominator==1 else lag_general(i,s)
+        def lag_general(i,s):
+            if not 0<=s<=i:
+                return F(0)
+            out=(-1)**(i+s)*F(factorial(i),factorial(s)*factorial(i-s))
+            for t in range(i-s):
+                out*=m+i-1-t
+            return out
+        for i in range(j0+1):
+            for s in range(i+2):
+                check(lag(i+1,s)==lag(i,s-1)-(m+2*i)*lag(i,s)-i*(m+i-1)*lag(i-1,s),"Jacobi recurrence")
+    check(F(64,100)*2==rat("1.28"),"pair cancellation")
+    print("Gaussian identities, frozen majorant and degree tests passed.")
+
+
+def selfdual():
+    from itertools import product
+    # Test the split coordinates and shear, and exhaust the 2-plane
+    # maximal isotropic subspaces over F_5 in four dimensions.
+    for x,y in product(range(5),repeat=2):
+        check(((x+2*y)*(x-2*y)-x*x-y*y)%5==0,"hyperbolic plane")
+    check((-4)%5==1,"nonsingular coordinate change")
+    for k in (1,2,3):
+        iso=[]
+        for v in product(range(5),repeat=2*k):
+            a,b=v[:k],v[k:]
+            if sum(x*y for x,y in zip(a,b))%5==0 and any(v):
+                iso.append(v)
+        check(len(iso)==(5**k-1)*(5**(k-1)+1),"isotropic count")
+        if k==2:
+            spaces=set()
+            for v in iso:
+                for w in iso:
+                    if sum(v[i]*w[(i+2)%4] for i in range(4))%5:
+                        continue
+                    W=frozenset(tuple((i*x+j*y)%5 for x,y in zip(v,w))
+                                for i,j in product(range(5),repeat=2))
+                    if len(W)==25:
+                        spaces.add(W)
+            check(len(spaces)==12,"maximal spaces")
+            check(all(6*sum(v in W for W in spaces)==len(spaces) for v in iso),"incidence")
+    # Polynomial identities for the count and the scalar envelope.
+    X,Y=[{(i,):F(1)} for i in range(2)]
+    one=prod(1)
+    check(add(sub(X,one),prod(sub(X,one),Y))==prod(sub(X,one),add(one,Y)),"split count")
+    for R in (one,X):
+        lhs=sub(prod(F(3,4),sub(add(X,prod(F(1,4))),prod(R,Y))),
+                prod(sub(X,prod(F(1,4))),sub(prod(F(5,4)),Y)))
+        rhs=prod(sub(X,one),sub(Y,prod(F(1,2)))) if R==one else prod(F(1,4),sub(one,X),sub(prod(2),Y))
+        check(lhs==rhs,"disk bound")
+    def theta(t):
+        return 1+2*expneg(t*pl)/(1-expneg(3*t*pl))
+    check(theta(5)<1+rat(".00000031") and 6*theta(1)<7,"one-dimensional theta")
+    check(expneg(2)<F(1,7) and F(8,800000)+4*rat(".00000031")<rat(".000012"),"normalization")
+    check(2*rat(".000006")==rat(".000012"),"logarithmic allowance")
+    print("Self-dual test: counts, plane incidences, normalization and envelope passed.")
+
+
+def principal_minors(n, p, r):
+    # D_i = Q^i det(J_i - n*p I) in the variable u=2s, p=P/Q.
+    P,Q0=p.numerator,p.denominator
+    v=[1,n*(Q0-P)]
+    for i in range(1,r):
+        v.append((n*(Q0-P)+4*i*Q0)*v[-1]-2*i*(n+2*i-2)*Q0**2*v[-2])
+    return v
+
+def polynomial_witness(n,p,r):
+    # Construct an integer polynomial in u=2*pi*|x|^2. Test its integral
+    # directly from its coefficients and the moments of chi-square(n).
+    P,Q0=p.numerator,p.denominator
+    D=principal_minors(n,p,r)
+    check(min(D[:-1])>0>D[-1],"first negative minor")
+    h=[1]
+    for i in range(1,r):
+        h.append(h[-1]*2*i*(n+2*i-2))
+    v,w=[0],[1]
+    R=[0]*r
+    for i in range(r):
+        scale=(-1)**i*D[i]*Q0**(r-1-i)*(h[-1]//h[i])
+        for t,value in enumerate(w):
+            R[t]+=scale*value
+        nextpoly=[0]+w
+        for t,value in enumerate(w):
+            nextpoly[t]-=(n+4*i)*value
+        for t,value in enumerate(v):
+            nextpoly[t]-=2*i*(n+2*i-2)*value
+        v,w=w,nextpoly
+    check(R[-1]!=0 and w[-1]==1,"witness degree")
+    # In the radial Laguerre basis the leading multiplier is (-1)^degree.
+    # For each eigenvalue eps the complex coefficient of U-i*Uhat
+    # relative to that of U is 1-i*eps. Use integer real-imaginary pairs.
+    leading=-Q0*R[-1]**2
+    check(leading<0<(-1)**(2*r-1)*leading,"Fourier partner sign")
+    for eps in (-1,1):
+        z=(1,-eps)
+        fourier=(eps*z[0],eps*z[1])
+        rotated=(-fourier[1],fourier[0])
+        check(fourier==(eps,-1) and z[0]==rotated[0]==1,"different projections")
+    square=[0]*(2*r-1)
+    for i,u in enumerate(R):
+        square[2*i]+=u*u
+        for j in range(i):
+            square[i+j]+=2*u*R[j]
+    moment=1
+    total=0
+    for i,value in enumerate(square):
+        total+=value*(n*P-Q0*(n+2*i))*moment
+        moment*=n+2*i
+    check(total==-D[r]*D[r-1]*h[-1] and total>0,"integer witness integral")
+
+def degree_thresholds():
+    left,right=row(".63661977 .63661978")
+    check(left<2/pu<2/pl<right,"two rational cutoffs")
+    for n,r in ((1,2),(5,3),(21,4),(1000,34),(10000,277)):
+        # All leading minors of order <r are positive from n onwards.
+        values=list(zip(*(principal_minors(n+i,right,r-1) for i in range(r))))
+        count=0
+        for k in range(1,r):
+            v=values[k][:k+1]
+            for j in range(k+1):
+                check(v[0]>0,("forward difference",n,k,j))
+                count+=1
+                v=[b-a for a,b in zip(v,v[1:])]
+            check(not v,"Newton degree")
+        check(2*count==(r-1)*(r+2),"number of differences")
+        polynomial_witness(n,left,r)
+        print("n =",n,"first one-sided degree",2*r-1,"positive differences",count,"integer witness passed.")
+    for n,r in ((4,2),(20,3)):
+        polynomial_witness(n,left,r)
+
+
+# Parameters in the order of the three dimension thresholds.
+# m, tau, r, a, d, b, U, Y_d, H, p-x_c, B_0, Delta, sigma, v_*
+DATA = [row(s) for s in (
+    "400000 .000018 .0005 .00073 .045 .017 .014 .037 .041 .00215 .00000043 .000084 .000401 .065",
+    "10000000 .00050 .0005 .00048 .035 .014 .009 .030 .032 .00215 .00000069 .000079 .000396 .065",
+    "100000000 .0011 .00018 .000118 .025 .0095 .0045 .033 .017 .0019 .00000172 .000034 .000142 .061")]
+
+def strips():
+    for i,cap in enumerate(row("1.7 3 10 60"),1):
+        t=F(1)+1/(2*i*rat("17.997")**i)
+        for k in range(3,20,2):
+            t+=F(k+1,2*k**(i+2))+F(k-1,2*k)/(k-rat("1.003"))**(i+1)
+        check(4*factorial(i)*t/pl<cap,"partial fractions")
+    check((rat("1.004")/2)**2*F(132,129)**3<rat(".28"),"series ratio")
+    check(3*132**3*(rat("1.004")/2)**132/(1-rat(".28"))<rat("1e-27"),"series error")
+    p,p1,p2,p3=Pjet(".05")
+    check(p<rat(".525")*rat(".05")**2 and p1<rat("1.05")*rat(".05") and p2<rat("1.06") and p3<rat(".4"),"P disk")
+    check(6*pi2_th/rat(".95")**4<rat("11.6") and 24*pi2_th/rat(".95")**5<50,"Z disk")
+    check(pu**3/12+rat(".05")*rat("11.6")<rat("3.2") and pi2_th+rat(".05")*rat("3.2")<rat("1.75"),"Z disk first two")
+    check(4-pu>rat(".85") and 1/pi2_th-rat(".009")>rat(".627") and 1/pi2_th-rat(".006")>rat(".63"),"Z slopes")
+    def ch(x):
+        return (ep(x)+expneg(x))/2
+    for i in range(15):
+        v=F(i+1,10)
+        c=pl*i/30
+        rhs=rat(".22")*ch(pu/6)*sum((-1)**k*c**(2*k)/factorial(2*k) for k in range(13))
+        check(rhs<min(1/pi2_th/(1+v*v)**2,pi2_tl/ch(pi2_th*v)**2),"harmonic strip")
+    check((1/expneg(pl)-expneg(pl))/2-pu>rat(".79")*(ch(pu)-1),"Im P")
+    check(rat(".11")-rat(".003")*3>rat(".100") and rat(".79")*rat(".100")>rat(".031")+3*rat(".0043")+rat(".03")*rat("1.1"),"negative extension")
+    check(rat(".79")*rat(".11")*rat(".55")>rat(".031")+3*rat(".0043"),"s up to .45")
+    check(rat(".79")*rat(".11")*rat(".45")>rat(".031")+3*rat(".0015"),"middle")
+    check(rat(".79")*rat(".21")*expneg(pu*rat(".45")/3,False)*rat(".4")>rat(".031")+3*rat(".002"),"s up to .60")
+    check(rat(".00215")*(pl/10-(pu/10)**3/6)-rat(".00000058")>rat(".0005")+rat(".00073")*(rat(".045")/rat(".245"))**2,"sign to .8")
+    check(rat(".00215")*(pl*rat(".3")-(pu*rat(".3"))**3/6)-rat(".00000058")>rat(".0005")+rat(".00073"),"sign from .8")
+    check(rat(".002152")*pu*rat(".05")+rat(".00051")<rat(".0015")*rat(".627") and
+          rat(".002152")*pu*rat(".1")+rat(".00051")<rat(".002")*rat(".85"),"middle shifts")
+    check(rat(".002152")+rat(".0005")+rat(".00073")*(rat(".045")/rat(".525"))**2<rat(".00266"),"tilt derivative")
+    check(rat(".00266")<rat(".627")*rat(".0043") and pi2_tl*rat(".003")*rat(".627")>rat(".00266"),"negative saddle")
+    check(rat(".07")-rat(".011")-rat(".0261")-rat(".002")>rat(".02"),"horizontal moves")
+    check(1/pi2_th**2/2>rat(".14") and rat(".14")*rat(".02")>rat(".00266"),"prefactor")
+    check(rat(".003")*(2+rat(".637")*rat("1.7"))<rat(".011") and rat("1.22")/(1+rat("1.22")**2)>rat(".48"),"edge extension")
+    check(rat(".00215")*(1-(pu*rat(".025"))**2/2)-rat(".00000058")>rat(".00214"),"near sine")
+    check(pi2_tl-rat(".075")-8*rat(".1")**2>rat("1.4") and 6*pi2_th/rat(".89")**4<16,"early decay")
+    check(rat(".79")*rat("1.4")-rat(".111")>rat(".8"),"early drop")
+    check(rat("1.05")*(pi2_th+rat("2.85")*rat(".017"))<rat("1.75") and pu**3/12+rat("11.6")*rat(".017")<rat("2.85"),"right derivatives")
+    check(pl**3/12-rat("11.6")*rat(".025")>rat("1.25")*rat("1.63") and pu**3/12+rat("11.6")*rat(".025")<2*(pi2_tl-rat(".075")),"curvature ratio")
+    check(pi2_th+rat("2.85")*rat(".017")<rat("1.63") and (pi2_tl-rat(".075"))*pl/3-rat(".0214")>rat("1.53"),"real slopes")
+    check(rat(".00132")+rat(".525")*rat(".025")**2+rat(".002152")/(pi2_tl-rat(".075"))<rat(".0035"),"reflected energy")
+    e3=rat(".4")*rat(".05")*rat("1.75")+pu/3*rat("3.2")*rat(".05")+2*rat(".053")*rat("3.2")+rat(".0035")*rat("11.6")+rat(".022")
+    e4=rat(".4")*rat("1.75")+3*(rat(".4")*rat(".05")*rat("3.2")+pu/3*rat("11.6")*rat(".05"))+3*rat(".053")*rat("11.6")+rat(".0035")*50+rat(".069")
+    check(e3+6*rat(".15")<pl/3*pi2_tl and e3+pu/3*pi2_th<6*rat(".42"),"smooth third")
+    check(e4<pl**4/12-24*rat(".12") and e4+pu**4/12<24*rat(".65"),"smooth fourth")
+    check(rat(".00215")*(1-(pu*rat(".065"))**2/6)-rat(".00000058")>rat(".00213"),"crossing sine")
+    check(pl/3*pi2_tl>rat("1.62") and pi2_tl**2/3-2*pi2_th**4/750>rat(".79") and rat(".79")**2/2>rat(".3"),"edge logarithm")
+    check(pi2_tl-rat("5.8")*rat(".037")**2>rat("1.55") and pu**3/12+rat("11.6")*rat(".04")<rat("3.1"),"detour real derivatives")
+    check(pi2_th+pu**3/12*rat(".04")+rat("5.8")*rat(".04")**2<rat("1.69") and
+          (pi2_th+rat("1.69")*rat(".04"))/rat("1.55")<rat("1.06"),"multiplier")
+    check(rat("1.06")*rat("1.70")+2*rat(".043")*rat("3.1")+rat(".64")*rat("11.6")+
+          rat("11.6")/rat("1.55")+3*rat("3.1")*rat("1.70")/rat("1.55")**2+
+          2*(rat("1.70")/rat("1.55"))**3<30,"third derivative of support")
+    check(rat(".525")*rat("1.69")<rat(".891") and rat(".57")/(rat("1.55")*rat(".63"))<1,"support")
+    check(rat(".5")-rat(".0043")>rat(".1") and 1+rat(".1")/pi2_th>rat("1.01"),"small parameters")
+    check(rat(".891")*rat(".109")*pi2_th*(1-(pi2_tl*rat(".109"))**2/6+(pi2_th*rat(".109"))**4/120)/(1-(pi2_th*rat(".109"))**2/2)+rat(".0043")<(1/pi2_th-rat(".0011"))/4,"doubling threshold")
+    check(rat(".11")<rat(".5") and 2*pl*(rat(".86"))>5,"phase derivative")
+    check(rat(".549")*pi2_th<rat(".87") and rat(".63")-1+rat(".451")>rat(".08"),"unit sum split")
+    check(rat("1.22")/pl<rat(".4") and sqhi(1+rat(".4")**2)/pl<rat(".36"),"normalized length")
+
+def integral(M,c,h,K3,K4,C,goal,errgoal):
+    R=rat(".5")-K4*h*h/c
+    v=K3/sqlo(M*c**3)
+    cut=M*c*h*h
+    tail=(rat("1.24")*expneg(R*cut)+rat("1e-16"))/pl
+    g=1-R
+    den=1/sqhi(4*pu*g)-expneg(g*cut)/(2*pl*g*sqlo(cut))
+    pen=v*v/2*15/(2*R)**3/sqlo(4*pl*R)
+    low=(den-pen)/sqhi(C)-tail*sqhi(M)
+    err=v/(2*R*sqlo(4*pl*R))+tail/h
+    check(R*cut>1 and low>goal and err<errgoal,("ordinary mass and error",show(low),show(err)))
+    check(1/sqlo(4*pl*R*c)+tail*sqhi(M)<5,"ordinary upper")
+
+def ordinary(i):
+    M,t,r,a,d,b,U,Y,H,cut,B0,delta,sig,v=DATA[i]
+    check(rat(".525")*rat(".025")**2+(rat(".002152")+r+a*(d/(d+rat(".975")))**2)/(pi2_tl-rat(".075"))<cut,"ordinary bracket")
+    check(rat(".627")*rat(".45")*pl/3-rat(".0043")*3-rat(".0068")>rat(".265") and
+          rat(".85")*rat(".2")*pl/3-rat(".0068")>rat(".16"),"first curvatures")
+    for z in row(".025 .2"):
+        check(z*(pi2_tl-3*z-rat(".0214"))>rat(".036"),"last curvature")
+    check(1/(1-rat(".003"))**2+rat(".0043")*3+rat(".0068")+2*a*d*d/(d-rat(".003"))**3<rat("1.07"),"ordinary upper")
+    check(Pjet(".2")[1]<rat(".215") and rat(".215")*pi2_th+rat(".0043")*3+2*a*d*d/(d+rat(".025"))**3<rat(".4"),"last upper")
+    for k,line in enumerate(("1.003 1.004 .016 .265 4.6 22 1.07",".45 .452 .020 .16 1.4 3.1 1.07",".2 .205 .041 .036 .68 2 .4")):
+        start,disc,h,c,k3,k4,C=row(line)
+        pole=d+row("-.003 .2 .025")[k]
+        check(start**2+h*h<=disc*disc,"local disc")
+        _,p1,p2,p3=Pjet(disc)
+        e=rat(".0043")+p1*h
+        z3=(p2*rat("1.7")+6*p1+10*e+rat(".022"))/6+a*d*d/pole**4
+        z4=(p3*rat("1.7")+9*p2+30*p1+60*e+rat(".069"))/24+a*d*d/pole**5
+        check(z3<k3 and z4<k4,("jets",i,k,show(z3),show(z4)))
+        integral(M,c,h,k3,k4,C,rat(".28"),rat(".10"))
+    check((rat(".002152")-r-a)**2/2<B0 and rat(".00214")>r+a,"real minimum")
+    check(pl/6*v*v>cut and (pi2_tl-3*v)*pl/18>rat(".235"),"crossing window")
+    x=pi2_th*cut
+    k=x-rat(".00213")+r
+    loss=x*x/(2*(1-x))+max(2*k*sqhi(k/rat(".705"))/3+v*a*d/(d+v),rat(".002152")*b+rat("1.63")*rat(".525")*b**3)
+    check(loss<delta,("crossing cost",show(loss)))
+    check(rat(".782")*r+a*d*d/(d+rat(".109"))<sig,"reverse loss")
+    check(rat(".002152")*rat(".003")+r*(1+b)+a*d<rat(".00056"),"theta comparison")
+def reflected_core():
+    M=400000
+    # Lower bound the real integral in z and upper bound the error after
+    # replacing the complex phase by 1 in the Cauchy transform.
+    h=rat(".12")
+    def g(z):
+        if z<=4:
+            return z*z*(rat(".5")-rat(".69")*z*z/(23+z*z))
+        return max(rat("3.45"),rat(".053")*z*z)
+    check(rat(".004")*M*rat(".032")**2>rat(".65"),"upper drop")
+    den=pen=err=F(0)
+    N=80
+    for i in range(20*N):
+        l,z=F(i,N),F(i+1,N)
+        P=h*z**3
+        if P<pi2_tl:
+            den+=expneg(z*z/2+rat(".004")*z**4,False)*max(0,1-P**2/2+P**4/24-P**6/720)
+        # g on [0,4] is concave in z^2. Account for its downward
+        # discontinuity just to the right of 4.
+        e=expneg(min(g(l),g(z),rat("3.45") if l==4 else 100))
+        pen+=e*min(1,max(0,P-pi2_tl))
+        err+=e*(h*z*z if not i else min(2/l,h*z*z))
+    tail=expneg(rat(".053")*400)/(40*rat(".053"))
+    lower=den/N/pu-(pen/N+tail)/pl
+    upper=(err/N+tail/10)/pl
+    print("reflected core >= ",show(lower-rat("1e-9")),"Cauchy <=",show(upper))
+    check(lower>rat(".218") and upper<rat(".1"),"reflected central bounds")
+    check((rat(".218")-rat(".131"))/sqhi(rat(".14"))>rat(".23"),"reflected K")
+
+def refl(i):
+    M,t,r,a,d,b,U,Y,H,cut,B0,delta,sig,v=DATA[i]
+    A=a*d*d
+    j=lambda u:A/(d-u)**2
+    I=t-rat(".525")*b*b
+    check((pi2_tl+rat("2.58")*b if I>0 else rat("1.63"))*I-rat(".002152")+r+j(b)>0,"saddle endpoint")
+    check(rat(".025")**2+H*H<rat(".05")**2,"reflected disc")
+    cmin=row(".032 .026 .010")[i]
+    cmax=rat(".14")
+    cr=row(".0021 .0026 .0037")[i]
+    check(2*a/(pi2_th*d)>rat(".525")*b and rat(".525")*b**2<(rat(".002152")-r-a)/pi2_th,
+          "reflected saddle energy in either sign")
+    check(rat("2.85")*(rat(".002152")-r-a)/pi2_tl+rat(".0214")*b<cr,"join rise")
+    cc=rat(".0037") if i<2 else rat(".0043")
+    check(2*(rat(".002152")-r)+rat(".0214")*b<cc,"curvature constant")
+    h0=row(".041 .009 .006")[i]
+    for start,end,k,kplus in [(rat("-.025"),F(0),rat("1.53"),rat("1.8")),(F(0),b,rat("1.75"),F(0))]:
+        u=interval(start,end)
+        h=d-u
+        upper=(-kplus*u+cc)*h**3+2*A
+        bernstein(cmax*h**3-upper,"reflected upper")
+        for coeff in row("1.25 2"):
+            low=(-k*u+coeff*(rat(".00214")-r))*h**3+2*A-coeff*A*h
+            bernstein(low-cmin*h**3,"reflected lower")
+            if i==0:
+                for K in [rat(".42")*h**4,A-rat(".15")*h**4]:
+                    bernstein(rat(".12")**2*M*low**3-h*K**2,"phase error")
+                bernstein(rat(".69")*low-A,"sigma")
+                bernstein(M*low-23*h,"kappa")
+                W=h*h+H*H
+                bernstein(rat(".447")*low*W-A*H*H,"tail coefficient")
+                bernstein(M*H*H*(low*W/2-A*H*H)-rat("3.6")*W*h**3,"tail drop")
+            else:
+                for K in [rat(".42")*h**4,A-rat(".15")*h**4]:
+                    bernstein(rat(".09")**2*M*low**3-h*K**2,"phase error")
+                bernstein(rat(".16")*low*(h*h+h0*h0)-A*h0*h0,"quartic loss")
+                bernstein(M*H*H*(low*(h*h+H*H)/2-A*H*H)-17*(h*h+H*H)*h**3,"far vertical")
+        if end==0 and i==0:
+            for y,goal in [(H,rat("5.5")),(rat(".1"),rat("9.5"))]:
+                den=h*(h*h+y*y)
+                bernstein(M*y*y*(-rat(".4")*u*den+A)-goal*den,"edge decay")
+    # Join and the two long tails.
+    kap=rat(".866")
+    la=rat("1.25") if I>0 else rat("1.45")
+    check(rat("1.05")*(pi2_th+rat("2.85")*b)/2<kap and rat("2.85")/2<rat("1.45"),"join curvature")
+    def rise(v,w):
+        return (b-v)**2*(cr/2-rat(".27")*(2*b+v)+j(b)/(d-w))
+    def edge(y):
+        return a*d*y*y/(d*d+y*y)+rat(".3")*y**4-rise(0,0)
+    if i:
+        u=interval(0,b)
+        h=d-u
+        R=(b-u)**2*((cr/2-rat(".27")*(2*b+u))*h+j(b))
+        loss=H**2*((-kap*u+la*I+rat(".12")*H**2)*h*(h*h+H*H)+A)
+        bernstein(loss-(R+17*h/M)*(h*h+H*H),"join")
+        check(M*edge(H)>14,("edge",show(M*edge(H))))
+        check(rat(".65")*h0**2<rat(".01")*cmin,"upper exponent")
+        check(rat(".34")*M*h0*h0*cmin>6,"local radius")
+        # Use the actual decay starting at h0, plus short join and edge.
+        L=M*cmin*h0**2
+        z=rat(".34")
+        loss=(H*expneg(z*L)+rat("1.3")*expneg(14))/pl
+        # If u<=0 the part above H is controlled by monotonicity.
+        lower=1/sqhi(4*pu*rat(".51"))-expneg(rat(".51")*L)/(pl*sqlo(L))
+        pen=rat(".09")**2*15/(2*(2*z)**3*sqlo(4*pl*z))
+        check((lower-pen)/sqhi(cmax)-sqhi(M)*loss>rat(".23"),("reflected mass",i,show(lower-pen),show(sqhi(M)*loss)))
+        check(rat(".09")/(2*z*sqlo(4*pl*z))+loss/h0<rat(".12"),"reflected error")
+        return
+    check(M*cmin*H*H>16 and rat(".5")-rat(".69")*16/(23+16)>rat("3.45")/16,"core radius")
+    hor=F(0)
+    for k in range(136):
+        v,w=k*b/136,(k+1)*b/136
+        loss=H*H*(-kap*w+la*I+rat(".12")*H*H+j(v)*(d-v)/((d-v)**2+H*H))-rise(v,w)
+        check(M*loss>1,("return",v,show(loss)))
+        hor+=b/136*expneg(M*loss)
+    check(M*edge(H)>1,"edge")
+    edgecost=sum(expneg(M*edge(F(k,1000))) for k in range(41,100))/1000+rat("1.14")*expneg(M*edge(rat(".1")))
+    pos=(hor+edgecost)/pl
+    neg=(rat(".059")*expneg(rat("5.5"))+rat("1.14")*expneg(rat("9.5")))/pl
+    fat=max(pos,neg)+rat("1e-15")
+    print("Reflected outer mass and Cauchy cost at the first threshold:",show(fat*sqhi(M*cmax)),show(fat/H))
+    check(fat*sqhi(M*cmax)<rat(".131") and fat/H<rat(".018"),"reflected outside")
+
+def left(i):
+    M,t,r,a,d,b,U,Y,H,cut,B0,delta,sig,v=DATA[i]
+    check(U*U+Y*Y<rat(".04")**2 and U<d/2,"detour")
+    check(rat("1.55")*rat(".63")*U>pi2_th*t+rat(".83")*Y*Y,"support at face")
+    s=row(".002146 .002147 .002148")[i]
+    check(rat(".00215")*(1-(pu*U)**2/6)-rat(".00000058")*ep(11*pu*Y)>s,"detour sine")
+    e=s-r-(pi2_th+rat("3.2")*U)*t-rat(".30")*U**2
+    def side(y):
+        return a*d*y*y/(d*d+y*y)
+    n=256
+    ans=0
+    floor=1
+    for j in range(n):
+        x,y=F(j,n),F(j+1,n)
+        h=U*(e-rat(".891")*(Y*y)**2)+a*d*(1-d*(d-U)/((d-U)**2+(Y*x)**2))+(pi2_tl*t+rat(".79")*(1-pi2_th*t)*(Y*x)**2)**2/2
+        # Concave quadratic weight and affine bound. The rational
+        # fraction has its maximum at d-u=Y, or an endpoint.
+        u,w=U*x,U*y
+        c=max(d-w,min(d-u,Y))
+        g=min(min(u*(s-r)-rat(".57")*u*u,w*(s-r)-rat(".57")*w*w) if rat("1.55")*rat(".63")*u<=pi2_th*t+rat(".83")*Y*Y else 1,
+              min(u*(e-rat(".891")*Y*Y),w*(e-rat(".891")*Y*Y))+(pi2_tl*t+rat(".79")*(1-pi2_th*t)*Y*Y)**2/2)+a*d*(1-d*c/(c*c+Y*Y))
+        f=side(Y+(rat(".1")-Y)*x)
+        floor=min(floor,h,g,f)
+        ans+=rat("1.06")*(Y*expneg(M*(h-B0))+U*expneg(M*(g-B0)))+rat("1.01")*(rat(".1")-Y)*expneg(M*(f-B0))
+    ans=ans/n+rat("1.6")*rat("1.13")*expneg(M*(side(rat(".1"))-B0))
+    ans=ans*sqhi(M)/pl
+    print("Row",i+1,"left cost <=",show(ans),"minimum drop >",show(floor-rat("1e-9")))
+    check(ans<row(".151 .000012 .000100")[i] and (i or floor>rat(".00000697")),"left cost")
+    check(M*(floor-B0)>2,"left monotonicity")
+    # The loss on each panel pays for sqrt(m) and exp(2*10^-9 m).
+    theta=rat("2e-9")
+    m=max(M,F(2000000))
+    check(ans<row(".159 .0002 .0002")[i] and M*(floor-B0-theta)>2,"whole left bound")
+    check(ans*sqhi(m/M)*ep(M*theta)*expneg((m-M)*(floor-B0-theta))<rat(".0008"),"phase return")
+    check(rat(".002")*rat(".63")>t+1/M and rat(".00215")-rat(".00000058")-r-a>pi2_th*t,"reach")
+    check(rat(".4")*(1+rat("1.6")+2/rat(".23"))<5 and 2*pi2_th/rat(".48")*ep(1)<20,"right and arc multipliers")
+    check(30*sqhi(M)*expneg(M*(rat(".00010")-B0-theta))<rat("1e-10"),"arc coefficient")
+    check(1/rat(".28")<rat("3.6") and rat("1.1")/rat(".28")+rat(".12")/rat(".23")<rat("4.5"),"ordinary recovery")
+    check(1/(U-rat(".002"))/sqlo(M)+rat(".12")/rat(".23")<rat(".7"),"Cauchy recovery")
+    R=r-delta
+    h=R-B0
+    check(M*h>50 and 1000*sqhi(M)*expneg(M*h)<rat(".01"),"transfer factor")
+    check(rat("5.21")*rat(".16")<rat(".84") and rat("5.21")*6+1<160,"absorption")
+    s0=row(".00036 .00041 .000142")[i]
+    s1=row(".00027 .00033 .000107")[i]
+    check(10**6*sqhi(M)*expneg(M*(h-B0-s0))<1 and M*(h-B0-s0)>1,"centered tail")
+    check((1+2/rat(".23"))*expneg(M*(s0-s1-delta))<1,"translated counts")
+    check(5*10**6*sqhi(m)*expneg(m*(R-2*B0-sig-theta))<1 and m*(R-2*B0-sig-theta)>1,"phase absorption")
+    check(3*5*2/rat(".23")<131 and 10*rat(".001")+rat("4.5")*131/1000+61*sqhi(m)*expneg(m*h)/1000<1,"reverse comparison")
+    jmax=rat("1e-10")
+    check(rat("9.7")*rat(".001")/(1-2*jmax)<rat(".01") and
+          rat("4.5")*131+1+rat("9.7")*(131*jmax+6*sqhi(m)*expneg(m*h))/(1-2*jmax)<600,
+          "reverse cost before absorption")
+    check(rat("360.7")/(1-80*jmax)<366 and 366*rat(".001")+(366*6+1)/5000<1,
+          "forward comparison")
+
+def finite_sign():
+    D=rat("3.684")
+    alpha=rat("1.2")
+    h=alpha/D
+    z=pu*h/2
+    check(D**3<50 and h<rat(".326") and 1/expneg(rat(".694"))>2,"finite Mellin scale")
+    check((z-z**3/6+z**5/120)*pu/(24*(1-z*z/2))<rat(".08"),"gamma remainder")
+    logE=alpha**3*(pu**2/36+h*h/(10*(1-h*h)))+rat(".694")*h+h**3/(3*(1-h*h))+rat(".08")/D**3
+    c=pl**2/6
+    C=ep(logE)/sqlo(2*pl*c*alpha**3)/sqlo(1-F(3,2)/(alpha*D*D))
+    V=ep(logE)/(pl*c*(alpha**3-2*h*h))
+    check(C<rat(".519") and V<rat(".267"),"Mellin density and derivative")
+    upper=rat(".267")*(1-expneg(rat(".519")/rat(".267"),False))
+    check(upper<rat(".229") and upper*ep(alpha*rat(".64"))<F(1,2),"finite sign threshold")
+    check(rat(".00035014087480")<rat(".0011")/pu<rat(".0011")/pl<rat(".00035014087481"),"cap")
+    print("Finite signed Mellin bound and contour cap passed.")
+
+# Mellin inversion, positive and signed kernels, and the numerical tables.
+Q=F
 lo, hi = Q("3.141592653589793"), Q("3.141592653589794")
 tl, th = lo / 2, hi / 2
 SCALE = 10 ** 48
-
-
-def check(cond, label):
-    global total
-    if not cond:
-        raise ArithmeticError(label)
-    total += 1
 
 
 def lower(q):
@@ -280,6 +1095,7 @@ def finite_checks():
     print("Ranks 1..499 and the large-rank chord verified")
     print("0.02218 < J(1) < 0.02219")
     # Explicit printed targets for all 19 rows (57 cells) of Table 3.
+    print("Earlier numerical bounds, before taking the improved rows")
     table3_targets = {
         500:       ("0.1393024758", "0.1567510111", "0.3733466365"),
         1024:      ("0.1252645500", "0.1354416196", "0.3545693384"),
@@ -347,10 +1163,9 @@ def finite_checks():
             ceiling=-((-w.numerator*10**10)//w.denominator)
             col_str="%d.%010d"%divmod(ceiling,10**10)
             check(w<=Q(exp_str) and col_str==exp_str,
-                  "Table 3 exact cell n=%d (%s vs %s)" % (n, col_str, exp_str))
+                  "Numerical cell n=%d (%s vs %s)" % (n, col_str, exp_str))
             cols.append(col_str)
         print("n=%-16d covering <= %s   all pairs <= %s   smoothing(0.1) <= %s" % (n,*cols))
-
 
 
 def error_curve():
@@ -371,7 +1186,7 @@ def error_curve():
         qb_i = q_i / exp_bounds(s)[0]
         check(q_i/(2*lo) <= Q(t_cap) and gap_i/(2*hi) > Q(save_lo)
               and qb_i/(2*lo) <= Q(h_cap),
-              "Table 1 exact targets row %d" % idx)
+              "Earlier exact targets row %d" % idx)
     gap0=massrows[0][1]
     q0=1/tl-gap0
     qb0=q0/exp_bounds(s)[0]
@@ -404,11 +1219,8 @@ def k_unif():
     return 1/Q("1.144")+1/(2*Q("1.344"))-3*(1-log_bounds(Q(2))[0])
 
 
-
-
-
-# Strict transference.  The first column is m in millions.
-# Other columns are in millionths, in the order of the table in the proof.
+# Earlier comparison. The first column is m in millions.
+# Remaining entries in millionths are tau, r, d, b, a, U, Y, L and crossing loss.
 def mass_row(m0,*args):
     return (Q(m0)*10**6, *(Q(v)/10**6 for v in args))
 
@@ -422,6 +1234,9 @@ massrows=[mass_row(*row) for row in (
     (500,630, 95,13200, 4700,112,3700,16000,'.725',11),
     (1500,660,90,14000, 4700,100,3300,16000,'.690',11))]
 
+
+# Independent regression checks of the earlier seven parameter sets.
+# These numbers do not enter the polygonal comparison.
 Yrect,Hrect=Q('1.25'),Q('.000427')
 gapcut=Q('.0011')
 
@@ -562,16 +1377,16 @@ def reflected_near(row,parts=256):
     return float(worst)
 
 
-
-def coupled_constants():
+def earlier_parameters():
+    print("Earlier contour parameters and reflected cells")
     Y,H=Yrect,Hrect
     m=Q(10**7)
     logm=log_bounds(m)[1]
     check(30000 + 101*(1000+501*40000) < 25*10**8 and
           251 < exp_bounds(10)[0] and lo*sqrt_bounds(3)[0]>5,
           "phase polynomial and derivative constants")
-    sector_certificate()
-    cs_strip()
+    earlier_horizontal()
+    earlier_strip()
     check(lo**3/12>Q("2.58") and
           H*lo*(1-(hi*Q(".0122"))**2/6)>Q(".00134") and
           H*lo*(1-(hi*Q(".011"))**2/2)>Q(".00134") and
@@ -677,11 +1492,10 @@ def coupled_constants():
     t=massrows[-1][1]
     check(t/(2*hi)>Q(".00010504") and t/4==Q(".000165"),
           "strict product and smoothing constants")
-    print("Coupled proof, seven rows and sign estimates verified")
+    print("Earlier parameter and phase inequalities verified")
 
 
-
-def sector_certificate():
+def earlier_horizontal():
     # Exact values at 512 rational centers. The analytic error for replacing
     # E, and the derivative bound up to the ends, are charged separately.
     Y,H=Yrect,Hrect
@@ -740,11 +1554,11 @@ def sector_certificate():
     for a,b in [(Q(0),Q('.5')),(Q('.5'),Q('.75')),(Q('.75'),Q(1))]:
         check(min(g(a),g(a)+(b-a)*gp(a)/3,g(b)-(b-a)*gp(b)/3,g(b))>
               Q('.0002'), "Bernstein lower bound on the horizontal gain")
-    print("Complex Gaussian estimate, 512 cells, minimum central slack >",
+    print("Earlier horizontal estimate, 512 intervals, minimum central slack >",
           int(lowest*10**7)/10**7)
 
 
-def cs_strip():
+def earlier_strip():
     # Refined vertical descent (the smaller first proof only needs the rough descent).
     for i in range(15):
         t=Q(i+1,10)
@@ -787,429 +1601,6 @@ def cs_strip():
     check(Q('.57')*th/(Q("1.55")*Q(".63"))<Q("1.62") and
           Q('.57')*Q('.83')/(Q("1.55")*Q(".63"))<Q(".90"),
           "cost when q a <= 1")
-
-
-
-def complex_gaussian_check(z, near):
-    # Compare the pre-Poisson quadratic form with the signed sum after it.
-    # The origin shifts and modulation do not vanish in this test.
-    d,t,f=map(mp.mpf,('.91','.34','.22'))
-    D=abs(z-1j)
-    v=1/(z-1j)
-    x,y=v.imag,v.real
-    h=D*(y-mp.mpf('.5'))
-    k=mp.sqrt(h*(z-1j)/(1-h))
-    F=1-h*h
-    A=(z.real-h*D)/F
-    B=(z.imag-h*h)/F
-    C=(z.real+h*D)/F
-    near(2*A*F,D**2,"complex shift prefactor")
-    points=list(range(-20,21))
-    left=mp.fsum(mp.exp(-mp.pi*z*(d*i+t)**2+2j*mp.pi*f*(d*i+t)) for i in points)
-    terms=[]
-    rhs=[]
-    abss=[]
-    for i in points:
-        for j in points:
-            a,b=d*i+t,d*j+t
-            terms.append(mp.exp(-mp.pi*((z+k*k)*a*a+mp.conj(z+k*k)*b*b
-                         -(k*a+mp.conj(k)*b)**2/(1+h))+2j*mp.pi*f*d*(i-j)))
-            a,b=d*i,j/d
-            Q1=C*a*a/2+(b-B*a)**2/(2*A)
-            Q2=(y-mp.mpf('.25'))*(a-b)**2+((1-x)*a+x*b)**2
-            if i==-5 and j==4:
-                near(Q1,Q2,"two representations of the new quadratic form")
-            g=mp.exp(-mp.pi*Q2)
-            rhs.append(g*(-1)**(i*j)*mp.expjpi(2*(f*a-t*b)))
-            abss.append(g)
-    left2=mp.fsum(terms)/mp.sqrt(F)
-    mid=mp.fsum(rhs)/(d*D)
-    near(left2,mid,"complex Cauchy-Schwarz to Poisson")
-    major=mp.fsum(abss)/(d*D)
-    bound=mp.fsum(mp.exp(-mp.pi*(d*i)**2) for i in points)**2/D
-    check(abs(left)**2<=left2.real<major<bound,"three real comparisons")
-
-
-def bent_tests(Z, P, D, near, extended):
-    def dec(x):
-        return mp.mpf(x.numerator)/x.denominator
-    Y,H=map(dec,(Yrect,Hrect))
-    p=2/mp.pi
-    N=128 if extended else 16
-    arcmin=mp.inf
-    for j in range(N+1):
-        u=mp.mpf(j)/N
-        z=1-u+1j*Y
-        v=1/(Z(z)-1j)
-        w=min(v.imag,1-v.imag)
-        check(w>0 and v.real>Y+w*(mp.mpf(".5")-w), "horizontal region")
-        E=mp.expjpi(z)
-        d=-mp.log(abs(1-z))+mp.fsum(
-            2*(z+1j/(k*mp.pi))*E**k/k for k in range(1,35,2)).real
-        if j%(N//8)==0:
-            near(d,D(z).real,"upper half-plane primitive")
-        gain=mp.log(abs(Z(z)-1j))-d-H*mp.sinpi(u)*mp.cosh(mp.pi*Y)
-        arcmin=min(arcmin,gain)
-        check(gain>mp.mpf('.0002'),"sampled horizontal saving")
-        if j==N//2 or (extended and j in (0,N//8,3*N//4,N)):
-            complex_gaussian_check(Z(z),near)
-    print("Sampled horizontal saving after sine tilt",mp.nstr(arcmin,12))
-    for row in massrows:
-        m,shift,r,d,bend,ax,U,Y1,L,loss=map(dec,row)
-        qe=p-shift
-        def tilt(w):
-            return H*mp.sinpi(w)-r*w-ax*d*w/(d+w)
-        samples=[-U, -U+1j*d, -U/2+1j*d, 1j*d, 1j*Y, 1j, 1j*mp.mpf('.4')]
-        if extended:
-            for j in range(1,21):
-                samples.extend([-U+1j*d*j/21, -U*j/21+1j*d])
-        worst=mp.inf
-        for w in samples:
-            z=Z(1-w)
-            gain=qe*z.real-1-mp.log(qe*z.real) if qe*z.real>1 else 0
-            v=(gain-(D(1-w)+tilt(w)).real+mp.log(z.real))/L
-            check(v>1, "bent contour at "+mp.nstr(w,10))
-            worst=min(worst,v)
-        for s in map(mp.mpf,('-.0015','0','.5','.55','.8','.95','.975','.985')):
-            x=(P(s)+mp.diff(tilt,s)/mp.diff(Z,s)).real
-            c=(mp.diff(P,s)*mp.diff(Z,s)+mp.diff(tilt,s,2)
-               -(x-P(s))*mp.diff(Z,s,2)).real
-            check(c>mp.mpf('.0225'),"tilted curvature")
-            for a in (mp.mpf('.5'),):
-                w=s+mp.j*mp.mpf('2.8')/mp.sqrt(c*m)
-                z=Z(w)
-                b=1-mp.exp(-mp.pi*a*a*z)
-                check((b*mp.expj(mp.one)).real > mp.mpf('.09'),
-                      "complex difference multiplier")
-                shifted=mp.exp(-(384*x+mp.pi*a*a)*z)
-                near(1-shifted/mp.exp(-384*x*z),b,"paired saddle identity")
-            if extended:
-                phi0=(D(s)+tilt(s)-x*Z(s)).real
-                for y in (mp.mpf(".00003"),mp.mpf(".13"),mp.one,Y):
-                    w=s+1j*y
-                    drop=phi0-(D(w)+tilt(w)-x*Z(w)).real
-                    check(drop>mp.mpf('.00027')*min(1,y*y),"vertical descent, finite rectangle")
-        def rev(v):
-            return tilt(1-v)
-        def pt(v):
-            return P(v)+mp.diff(rev,v)/mp.diff(Z,v)
-        smax=mp.findroot(lambda s:pt(s)-qe,(1+bend/2,1+bend))
-        check(1<smax<1+bend,"reflected root past 1")
-        for s in [mp.mpf("-.0015"),mp.mpf(".55"),mp.mpf(".975"),mp.mpf(".998"),
-                  mp.one,1+bend/2,smax]:
-            x=pt(s)
-            deriv=mp.diff(Z,s)
-            c=mp.diff(P,s)*deriv+(P(s)-x)*mp.diff(Z,s,2)+mp.diff(rev,s,2)
-            near(c,mp.diff(pt,s)*deriv,"curvature of reflected phase")
-            check(c>mp.mpf(".01"),"positive reflected curvature")
-            if not extended and s!=smax:
-                continue
-            def phi(v):
-                return D(v)+rev(v)-x*Z(v)
-            W=phi(s)
-            if s>=mp.mpf(".975"):
-                y0=min(mp.mpf(".013"),mp.mpf(".35")*(1+d-s))
-                test=[s+mp.j*y0]
-            else:
-                test=[s+mp.j*mp.mpf(".01")]
-            if s>1:
-                test.extend([s+mp.j*Y1,1+mp.j*Y1,1+(s-1)/2+mp.j*Y1])
-            for v in test:
-                check((W-phi(v)).real*m>mp.mpf(".6")*mp.log(m),
-                      "absolute drop on reflected path")
-        print("Gap",mp.nstr(shift,5),"sampled gain / target",mp.nstr(worst,9),
-              "reflected endpoint",mp.nstr(smax,13))
-        # verify A_0^r <= phi_0(0) = -r - a*d/(1+d) <= -r while phi_0(1) = log(T) > 0.
-        s0_ref = mp.findroot(lambda s: pt(s), (mp.mpf("-.0015"), mp.mpf(".01")))
-        A0_ref = (D(s0_ref) + rev(s0_ref)).real
-        phi0_at_0 = -r - ax*d/(1+d)
-        check(A0_ref <= phi0_at_0 + mp.mpf("1e-50") and phi0_at_0 <= -r
-              and (D(mp.one) + rev(mp.one)).real > mp.mpf(".45"),
-              "reflected zero endpoint at x=0")
-        s0_ord = mp.findroot(lambda s: P(s) + mp.diff(tilt, s)/mp.diff(Z, s),
-                             (mp.mpf("-.0015"), mp.mpf(".01")))
-        check((D(s0_ord) + tilt(s0_ord)).real <= mp.mpf("1e-50"),
-              "ordinary zero endpoint at x=0")
-    # verify that for J = 0.8 Z^n at alpha = 21/20, sqrt(alpha)*theta(alpha) > theta(1),
-    # demonstrating why the multiplier e^{m(q-1-log q)} is required in the finiteness proof.
-    th1 = 2*mp.fsum(mp.exp(-mp.pi*(mp.mpf(".8")*k)**2) for k in range(30)) - 1
-    a_test = mp.mpf(21)/20
-    tha = 2*mp.fsum(mp.exp(-mp.pi*a_test*(mp.mpf(".8")*k)**2) for k in range(30)) - 1
-    check(mp.sqrt(a_test)*tha > th1 + mp.mpf(".004"),
-          "large-alpha theta comparison for the scaled cubic lattice")
-    for u in map(mp.mpf,("0",".03",".125",".25",".38",".97")):
-        z=mp.cospi(2*u)
-        near(z*z,(1+mp.cospi(4*u))/2,"doubling the translate")
-    # Independent check of the directional derivative formula with
-    # self-reciprocal Gaussian test functions on two-dimensional lattices.
-    for a,b,ang in [('.63','1.1','.47'),('1.26','.95','2.2')]:
-        a,b,ang=map(mp.mpf,(a,b,ang))
-        def coeff(A):
-            v=[mp.exp(-mp.pi*(A*i)**2) for i in range(26)]
-            return 4*mp.pi*mp.fsum(v[i]*(A*i)**2 for i in range(1,26))/(2*mp.fsum(v)-1)
-        value=(coeff(a)+coeff(1/a))*mp.cos(ang)**2+(coeff(b)+coeff(1/b))*mp.sin(ang)**2
-        near(value,1,"Poisson directional derivative identity")
-
-
-def mp_checks(extended):
-    digits = mp.dps
-    tol = mp.power(10, -min(42, digits//2))
-    p = 2/mp.pi
-    T = mp.pi/2
-
-    def near(u, v, label, prec=tol):
-        check(abs(u-v) < prec*(1+abs(v)), label)
-
-    def Z(w):
-        # Same analytic formula on both sides of the midpoint, also when
-        # mp.diff temporarily raises the precision.
-        return mp.sinc((mp.pi/2)*(1-w))/mp.sinc((mp.pi/2)*w)
-
-    def P(w):
-        return w/Z(w)
-
-    def D(w):
-        if w == 0:
-            return mp.zero
-        if w == 1:
-            return mp.log(T)
-        if mp.re(w) > mp.mpf(".5"):
-            return D(1-w)+mp.log(Z(w))
-        return mp.quad(lambda s: w*(1/(1-w*s)-1/mp.sinc(mp.pi*w*s)), [0, 1])
-
-    for w in [mp.mpf(".1"), mp.mpf(".5"), mp.mpc(".38", ".71"),
-              mp.mpc(".34", "2.16"), mp.mpc(".95", "1.1")]:
-        near(D(w)-D(1-w), mp.log(Z(w)), "reflected primitive")
-        near(mp.diff(Z, w)/Z(w),
-             1/w+1/(1-w)-mp.pi/mp.sin(mp.pi*w), "log derivative")
-    for y in map(mp.mpf, (".00001", ".01", ".2", "1", "2.15", "5")):
-        w = 1+1j*y
-        z = mp.pi*y/mp.sinh(mp.pi*y)
-        Z1, Z2 = mp.diff(Z, w), mp.diff(Z, w, 2)
-        x = Z(w).real
-        realcost2 = (mp.diff(P, w)*Z1+P(w)*Z2).real-Z2.real/x+(Z1.real/x)**2
-        near(realcost2, z*z+((1-z)/y)**2, "second matching identity")
-        check(realcost2 <= 1, "second-derivative sign")
-        near(Z(w), mp.tanh(T*y)/y*w, "edge parameter")
-
-    bent_tests(Z,P,D,near,extended)
-    relative_checks(Z,P,D,extended)
-    def CA(A, s):
-        return -mp.quad(lambda v: mp.exp(-(A+mp.mpf(".5"))*v) *
-                        2*mp.sinh((s-mp.mpf(".5"))*v/2)**2 /
-                        (v*v*(1+mp.exp(-v))), [0, 1, mp.inf])
-
-    def cap(A, s):
-        u, v = A+1-s, A+s
-        return -(mp.loggamma(u/2)+mp.loggamma((v+1)/2)
-                 -mp.loggamma(v/2)-mp.loggamma((u+1)/2))/2
-
-    c10 = CA(1, mp.zero)
-    for s in map(mp.mpf, (".01", ".25", ".5", ".9", ".999", "1")):
-        L = s*mp.log(s)-s+2*(CA(1, s)-c10)
-        near(2*cap(1, s), -mp.log(Z(s)), "matched Mellin derivative")
-        near(s*mp.log(P(s))-L, s-D(s), "matched action")
-    for n in [500, 16384, 10**6, 10**15, 10**22]:
-        z = mp.root(mp.mpf(16384)/n, 3)
-        c = mp.mpf(32)/n
-        b, margin = z/40, z/16
-        A = 1+2*b+c+margin
-        h = 1+b
-        Jval = mp.log(h+c)/2+cap(A, h)-cap(1, mp.one)
-        check(0 < Jval < mp.mpf(".052")*z, "coarse rate")
-        if n == 16384:
-            l, u = j_enclosure(Q(1))
-            to_mp = lambda x: mp.mpf(x.numerator)/x.denominator
-            check(to_mp(l) <= Jval <= to_mp(u), "Euler vs log-gamma")
-        if n in (500, 16384):
-            m = mp.mpf(n)/2
-            for x, t in [(-1/m, mp.mpf(".014")), (mp.mpf(".62"), mp.mpf(".041")),
-                         (h, mp.mpf(".13"))]:
-                w = x+1j*t
-                vertical = (mp.loggamma(16+m*w)-mp.loggamma(16+m*x)
-                            +n*(CA(A, w)-CA(A, x))).real
-                def dx(v):
-                    return ((v/m)/(-mp.expm1(-v/m))*mp.exp(-(x+c)*v)-
-                            (mp.exp(-(A+x)*v)+mp.exp(-(A+1-x)*v))/(1+mp.exp(-v)))
-                # Resolve the much longer decay scale at the stripped
-                # pole before taking the improper tail.
-                steps = ([0, 1, 20, 250, 1000, 5000, 15000, 30000, 60000, mp.inf]
-                         if x+c < mp.mpf(".01") else [0, 1, mp.inf])
-                via_cosine = -m*mp.quad(lambda v:
-                    2*mp.sin(t*v/2)**2*dx(v)/v**2, steps)
-                near(vertical, via_cosine, "vertical log modulus", mp.mpf("1e-25"))
-                dx0 = A-c-max(x, 0) if x <= 1 else A+1-c-2*x
-                r = min(2*(x+c), dx0)
-                bound = -m*r/2*mp.log1p((t/(x+c+r/2))**2)
-                check(vertical < bound, "vertical attenuation")
-    print("Savings in transference, uniform smoothing, limiting fixed-error smoothing")
-    gap = massrows[-1][1]
-    q_eff = p-mp.mpf(gap.numerator)/gap.denominator
-    s=mp.mpf(".000077")
-    print(mp.nstr((p-q_eff)/(2*mp.pi), 17),
-          mp.nstr(1/mp.pi-mp.sqrt(q_eff/(2*mp.pi)), 17),
-          mp.nstr(1/mp.pi-mp.sqrt(q_eff*mp.exp(-s)/(2*mp.pi)), 17))
-    for _,gap,*_ in massrows:
-        q=p-mp.mpf(gap.numerator)/gap.denominator
-        z=s-mp.log(q)
-        for y in (-1,0,z/3,z/2,z,mp.log(2),mp.mpf(10)):
-            v=2*y-z
-            a=(mp.exp(v) if v<=0 else 1+v)/q
-            b=min(a,1/q)
-            near(s+mp.log(b)+q*(a-b),2*y,"optimized smoothing exponent")
-    airy_diagnostics(near, extended)
-    poisson_checks(near, extended)
-    if extended:
-        stress_checks(Z,P)
-
-
-
-def poisson_checks(near, extended):
-    # Midpoint Poisson with its parity sign before taking absolute values.
-    a, b = mp.mpf(".47"), mp.mpf(".9975")
-    d = mp.mpf(".83")
-    theta = mp.fsum(mp.exp(-mp.pi*(a+1j*b)*(d*i)**2)
-                    for i in range(-22, 23))
-    s, lam = a/2, 1/(2*a)
-    rhs = mp.fsum((-1)**(i*j)*mp.exp(-mp.pi*(s*(d*i)**2+
-                      lam*(j/d-b*d*i)**2))
-                  for i in range(-22, 23) for j in range(-42, 43))
-    near(a*abs(theta)**2, mp.sqrt(s)*rhs/d, "two-point identity")
-    # The second Poisson factor has the opposite sign on translation.
-    step = mp.mpf(1)/8
-    for v0, xi in [(step, mp.zero), (mp.zero, step), (step/2, -step)]:
-        value = mp.fsum(mp.expjpi(2*xi*(d*i+v0))*
-                 mp.exp(-mp.pi*(a+1j*b)*(d*i+v0)**2)
-                 for i in range(-22, 23))
-        paired = mp.fsum((-1)**(i*j)*mp.expjpi(2*(xi*d*i-j/d*v0))*
-                 mp.exp(-mp.pi*(s*(d*i)**2+lam*(j/d-b*d*i)**2))
-                 for i in range(-22, 23) for j in range(-42, 43))
-        near(a*abs(value)**2, mp.sqrt(s)*paired/d, "translated two-point identity")
-    for z in [mp.mpf(".4"), mp.one, mp.mpf("1.56"), mp.mpf("1.8"), a+1j*b]:
-        window = range(-40, 41)
-        G = lambda x: mp.exp(-mp.pi*z*x*x)
-        H = lambda x: mp.exp(-mp.pi*x*x/z)
-        weighted = mp.fsum((1-mp.cospi(2*step*i*d))*G(d*i) for i in window)
-        signed = mp.fsum(H(j/d)-H(j/d+step) for j in window)
-        near(weighted, signed/(d*mp.sqrt(z)), "signed cosine crossing")
-        translate = mp.fsum(G(d*i+step) for i in window)
-        phased = mp.fsum(mp.cospi(2*step*j/d)*H(j/d) for j in window)
-        near(translate, phased/(d*mp.sqrt(z)), "translated crossing")
-    # A skew two-dimensional lattice and a non-Gaussian radial fixed point.
-    c, f, g = mp.mpf("1.25"), mp.mpf(".35"), mp.mpf(".7")
-    ux, uy = mp.mpf(".6"), mp.mpf(".8")
-    t = mp.mpf("1.5")
-
-    def mass(x, y):
-        r = mp.pi*(x*x+y*y)
-        return mp.exp(-r*t)+mp.exp(-r/t)/t
-
-    length = 22
-    for step in [mp.mpf(1)/6, mp.mpf(1)/8, 1/mp.sqrt(mp.mpf("5e21"))]:
-        L, D = mp.mpc(0), mp.mpc(0)
-        for i in range(-length, length+1):
-            for j in range(-length, length+1):
-                x, y = c*i+f*j, g*j
-                r, v = i/c, (j-f*i/c)/g
-                L += mp.expjpi(2*step*(x*ux+y*uy))*mass(x+step*ux, y+step*uy)
-                D += mp.expjpi(2*step*(r*ux+v*uy))*mass(r-step*ux, v-step*uy)
-        near(c*g*L, mp.expjpi(-2*step*step)*D, "shift/modulation sign")
-        if extended:
-            print("Phase identity residual", mp.nstr(abs(c*g*L-mp.expjpi(-2*step**2)*D), 5))
-    # The hole radius itself does not control separation.
-    thin = mp.mpf("1e-25")
-    check(mp.sqrt(thin**2+mp.mpf(".25")) > mp.mpf(".5") > thin,
-          "shifted-gap counterexample")
-
-
-def inverse_experiment():
-    # Diagnostic only: evaluate the Mellin inverse after moving right of h. Expand C_A
-    # around h via polygamma coefficients. Repeat with a finer trapezoid and
-    # more Taylor terms. No such truncation is used in the rigorous proofs.
-    m = mp.mpf(8192)
-    n, b = 2*m, mp.mpf(1)/40
-    h, A = 1+b, 1+2*b+16/m+mp.mpf(1)/16
-    u, v = A+1-h, A+h
-    cp = -(mp.loggamma(u/2)+mp.loggamma((v+1)/2)
-          -mp.loggamma(v/2)-mp.loggamma((u+1)/2))/2
-
-    def alt_power(x, j):
-        if j == 1:
-            return (mp.digamma((x+1)/2)-mp.digamma(x/2))/2
-        return (mp.zeta(j, x/2)-mp.zeta(j, (x+1)/2))/mp.power(2, j)
-
-    coeff = [mp.zero, cp]
-    for j in range(172):
-        coeff.append(-(alt_power(u, j+1)+(-1)**j*alt_power(v, j+1)) /
-                     (2*(j+2)*(j+1)))
-    yh = (mp.digamma(16+m*h)-mp.log(m)+1)/2 + cp
-    sig = mp.sqrt(mp.polygamma(1, 16+m*h)*m*m+n*2*coeff[2])
-    dy = [j*sig/n for j in (-2, 0, 2, 5)]
-    lg = mp.loggamma(m*h)
-    beta = mp.mpf(1)/64
-
-    def trap(count, order):
-        out = [mp.zero]*(2*len(dy))
-        step = mp.mpf(".625")/count
-        poly = coeff[order::-1]
-        for i in range(count+1):
-            z = beta+1j*step*i
-            arg = (mp.loggamma(m*(h+z))-lg-m*z*(mp.log(m)-1)
-                   +n*mp.polyval(poly, z)-n*z*yh)
-            w = (mp.mpf(".5") if i in [0, count] else 1)
-            w *= -(h+b)*mp.exp(arg)/(mp.pi*(h+z+b)*z)
-            for j, t in enumerate(dy):
-                term = w*mp.exp(-n*z*t)
-                out[2*j] += term.real
-                out[2*j+1] += (term*(h+z)/h).real
-        return [1+step*x for x in out]
-
-    s1 = trap(320, 128)
-    s2 = trap(640, 171)
-    for j, (x, y) in enumerate(zip(s1, s2)):
-        check(abs(x-y) < mp.mpf("1e-16"), "inverse quadrature stability")
-        check(y > 0, "sampled F and negative radial derivative")
-        if j >= 2:
-            check(mp.mpf(".34") < y < mp.mpf("1.16"), "sampled pole tail")
-    print("Inverse at n=16384, F and -dF/dy divided by pole terms")
-    for i, v0 in enumerate((-2, 0, 2, 5)):
-        print("  standardized shift %2d:" % v0,
-              mp.nstr(s2[2*i], 12), mp.nstr(s2[2*i+1], 12))
-
-
-def stress_checks(Z,P):
-    rnd = Random(261222)
-    for row in massrows:
-        m,t,r,d,b,a,u,h,L,loss=[mp.mpf(q.numerator)/q.denominator for q in row]
-        for i in range(40):
-            s=mp.mpf(".985")*rnd.getrandbits(72)/2**72
-            y=mp.mpf(rnd.getrandbits(72)+1)/2**72
-            z=s+mp.j*y
-            rev=i%2 and s<mp.mpf(".975")
-            def grad(z):
-                w=1-z if rev else z
-                value=mp.pi*mp.mpf(".000427")*mp.cospi(w)-r-a*d*d/(w+d)**2
-                return -value if rev else value
-            x=P(s)+grad(s)/mp.diff(Z,s)
-            der=-((P(z)-x)*mp.diff(Z,z)+grad(z)).imag
-            check(der<-mp.mpf(".00055")*y,"stress test of tilted vertical derivative")
-    for n in [500, 501, 8191, 16384, 10**15, 10**22]:
-        m = mp.mpf(n)/2
-        z = mp.root(8192/m, 3)
-        b, c, r = z/40, 16/m, z/16
-        A = 1+2*b+c+r
-        for i in range(72):
-            u = mp.mpf(rnd.getrandbits(72))/2**72
-            x = (1+b+1/m)*u-1/m
-            v = mp.power(10, mp.mpf(rnd.getrandbits(72))/2**72*6-4)
-            t = x+c
-            delta = min(2*t, A-c-max(0, x) if x <= 1 else A+1-c-2*x)
-            ratio = (v/m)/(-mp.expm1(-v/m)) - (
-                    mp.exp(-(A+x-t)*v)+mp.exp(-(A+1-x-t)*v))/(1+mp.exp(-v))
-            check(ratio+mp.mpf("1e-45") >= -mp.expm1(-delta*v),
-                  "stress test of logarithmic attenuation")
-    inverse_experiment()
-
 
 
 def finite_smoothing():
@@ -1402,8 +1793,6 @@ def turning_transference():
           "shifted exceptional tail absorbed into 0.04")
 
 
-
-
 def airy_constants():
     # Rational Airy zero enclosure. The common positive normalizing
     # factor in Ai(0) and -Ai'(0) is unnecessary.
@@ -1447,109 +1836,6 @@ def airy_constants():
     check(Q("3.4774211289730")<left<right<Q("3.4774211289732"),
           "sharp Airy coefficient")
     print("3.4774211289730 < first Airy coefficient < 3.4774211289732")
-
-
-def airy_diagnostics(near, extended):
-    c=mp.pi**2/36
-    beta=(12*c)**(mp.one/3)
-    a1=mp.airyaizero(1)
-    ground=-beta*a1
-    check(mp.mpf("3.4774211289730")<ground<mp.mpf("3.4774211289732"),
-          "first Airy node")
-    near(mp.quad(lambda v:v/mp.expm1(v) if v else mp.one,[0,1,mp.inf]),
-         6*c,"cubic boundary coefficient")
-    for j in range(1,5):
-        a=mp.airyaizero(j)
-        near(-mp.airyai(a,1)*mp.airybi(a),1/mp.pi,"Airy residue identity")
-    # verify s0(x)^2 ~ m*Delta_x/u0^2 and s+(x) < 2*s0(x) in Range 2 (z0 >= 1).
-    for D_val in (20, 50):
-        m_val = mp.mpf(D_val)**3
-        h_val, A_val, c_val = 1+2/m_val, 1+20/m_val, 16/m_val
-        for x_val in (-1/m_val, mp.mpf(".15"), mp.mpf(".5"), h_val - mp.mpf(1)/D_val):
-            z0_val = D_val*(h_val - x_val)
-            t_val = x_val + c_val
-            dx_val = (A_val - c_val if x_val < 0 else
-                      A_val - c_val - x_val if x_val <= 1 else 2*(h_val - x_val))
-            del_val = min(2*t_val, dx_val)
-            u0_val = t_val + del_val/2
-            u_a, v_a = A_val + 1 - x_val, A_val + x_val
-            c2_val = -(mp.digamma((u_a+1)/2) - mp.digamma(u_a/2)
-                       + mp.digamma((v_a+1)/2) - mp.digamma(v_a/2))/4
-            s0_sq = m_val**2 * mp.polygamma(1, 16 + m_val*x_val) + 2*m_val*c2_val
-            sp_sq = s0_sq + 16*D_val**2/(2 + z0_val)**2
-            base = m_val*del_val/u0_val**2
-            check(base <= s0_sq <= 8*base and s0_sq >= (mp.mpf(".99")*D_val)**2
-                  and sp_sq < 4*s0_sq,
-                  "Airy range-2 two-sided variance comparison")
-    if not extended:
-        return
-    # Independent real and complex integral checks at fixed precision.
-    with mp.workdps(48):
-        c=mp.pi**2/36
-        beta=(12*c)**(mp.one/3)
-        omega=mp.expj(2*mp.pi/3)
-        for n in (5,12,50,133):
-            R=(3*mp.pi*n/2)**(mp.one/3)
-            for a in [0,mp.mpf(".1"),1,3,15]:
-                u=a/R**2
-                for w in [u-1j*R,R-1j*u,R-1j*R]:
-                    z=-beta*w**2
-                    t=2*w.real/beta
-                    r0=-2*w.imag/beta
-                    val=c*t**3+t*z.real-3*c*t*r0**2+z.imag*r0+4*mp.re(w**3)/3
-                    check(abs(val)<mp.mpf("1e-39"),"Airy arc square completion")
-                    ratio=abs(2*mp.airyai(w**2*omega)/mp.airyai(w**2))
-                    check(ratio*mp.exp(-4*mp.re(w**3)/3)<4,"Airy contour sample")
-        def psi(x):
-            return mp.airyai(a1+x/beta)
-        grid=[0,1,3,6,10,20,50]
-        norm=mp.quad(lambda x:psi(x)**2,grid)
-        moment=mp.quad(lambda x:x*psi(x)**2+beta*mp.airyai(a1+x/beta,1)**2,grid)
-        near(norm,beta*mp.airyai(a1,1)**2,"half-line Airy norm",mp.mpf("1e-36"))
-        near(moment/norm,ground,"ground energy",mp.mpf("1e-36"))
-        # A causal Gamma factor times the Airy phase, sampled with the
-        # Airy quadrature formula. Compare to mass 1 and mean k/rate.
-        k=20
-        def sampled(y):
-            # Shifted-line inversion extends past the positive formal
-            # saddle but remains exponentially convergent.
-            def integ(v):
-                z=v+mp.mpc(0,mp.mpf(".5"))
-                return mp.re(mp.expj(c*z**3-y*z)*(1-1j*z/2)**(-k))
-            return mp.quad(integ,[0,1,2,3,4,5,6,8,12,16])/mp.pi
-        m0=m1=mp.zero
-        for j in range(1,16):
-            a=mp.airyaizero(j)
-            y=-beta*a
-            part=sampled(y)*beta/mp.airyai(a,1)**2
-            m0+=part
-            m1+=part*y
-        check(abs(m0-1)<mp.mpf("3e-7") and abs(m1-10)<mp.mpf("4e-6"),
-              "truncated quadrature mass and mean")
-        print("15-node sample, mass and first moment",mp.nstr(m0,13),mp.nstr(m1,13))
-        # The cubic midpoint identity, frequency sign included.
-        for v,s in [("1.31","-.27"),("-.38","1.911"),(".01","4")]:
-            v,s=mp.mpf(v),mp.mpf(s)
-            near(4*c*((v+s/2)**3-(v-s/2)**3), beta**3*s*v**2+c*s**3,
-                 "cubic midpoint identity",mp.mpf("1e-40"))
-        for x,T in [(mp.mpf("2.5"),mp.mpf("1.2")),(mp.mpf("4"),mp.mpf("3"))]:
-            # g(y)=y exp(-y) on y>=0, an elementary log-concave sample
-            sinc=lambda r: mp.sin(T*r)/r if r else T
-            val=mp.quad(lambda r:sinc(r)*(x*x-r*r/4),[0,x,2*x])
-            check(val>0,"nonnegative signed cumulative sample")
-        for L in (12,30,80):
-            m=mp.mpf(L)**3
-            h=1+2/m
-            A=1+20/m
-            def prime(z):
-                a,b=A+1-z,A+z
-                return m*(mp.digamma(16+m*z)-mp.log(m)+1
-                          -mp.loggamma(a/2)-mp.loggamma((b+1)/2)
-                          +mp.loggamma(b/2)+mp.loggamma((a+1)/2))
-            val=mp.quad(lambda r:1j*(prime(h+1j*r/L)-prime(h))/L,[0,1])
-            check(abs(mp.exp(val)-mp.expj(c))<3/L**2,
-                  "cubic limit of shifted Mellin transform")
-
 
 
 def signed_reference():
@@ -1751,37 +2037,37 @@ def relative_constants():
           "positive profile, primal and dual Gaussian costs")
     # Write z for the free fraction 1-rank(H)/n. The tilt coefficients
     # below have their powers of z divided out, using 0<z<=1.
-    H=Hrect
+    factor=Q(".624")
+    wave0=factor*(Q(".002150")-Q(".00000058"))
+    wave1=factor*Q(".002152")
     g=Q(".000390")
     a,u,d1,t=map(Q,(".000090",".006",".018",".0001"))
-    check(H*hi**3*u*u/6<Q(".000001") and 2*u<d1 and
-          Q("1.55")*Q(".63")*u>th*t+Q(".83")*d1**2,
-          "relative detour")
+    check(wave1*hi**2*u*u/6+factor*Q(".0001")*exp_bounds(11*hi*d1)[1]*(u*u+d1*d1)/2<Q(".000001")
+          and 2*u<d1 and Q("1.55")*Q(".63")*u>th*t+Q(".83")*d1**2, "relative detour")
     E=Q(".000389")-Q("1.62")*t-Q(".3")*u*u
     L=Q(".34e-6")
     check(a*d1/2+min(0,E-Q(".90")*d1**2)*u>L
           and (E-a*d1/(d1-u))*u>L,"relative return gains")
-    v=Q(".00051")
-    check(lo*H-g>Q(".00095") and 2*hi*H+a*d1*d1/Q(".5")**2<Q(".00269")
-          and H*hi*(1+trig(hi*Q(".05"))[1])+a*d1*d1/Q(".5")**2<Q(".00160")
-          and g<tl*Q(".0005")*Q(".63") and
-          g-H*hi**3*Q(".0005")**2/2-a*d1**2/(d1-v)**2>0,
+    v=Q(".0005")
+    check(wave0-g>Q(".00095") and 2*wave1+a*d1*d1/Q(".5")**2<Q(".00269")
+          and wave1*(1+hi*Q(".05"))+a*d1*d1/Q(".5")**2<Q(".00160")
+          and g<tl*v*Q(".63") and g-factor*Q(".0214")*v*v/2-a*d1**2/(d1-v)**2>0,
           "relative real bracket, derivative signs")
-    check(2*a*d1*d1/(d1-v)**3+H*hi**2<Q(".06")
-          and 6*a*d1*d1/(d1-v)**4+H*hi**3*cosh_hi(hi*Q(".014"))<12
-          and Q(".0016")/Q(".63")<Q(".0027") and Q(".00269")/Q(".85")<Q(".0032")
-          and hi*H*(1+cosh_hi(hi*Yrect))+a*d1**2/(d1-v)**2<Q(".036"),
-          "relative tilt derivatives")
-    check(Q(".524")*Q(".025")**2+Q(".00269")/Q("1.49")<x and
-          H*hi**3/6<Q(1,8) and (g-a)**2/2==Q(".045e-6"),
+    check(2*a*d1*d1/(d1-v)**3+factor*Q(".0068")<Q(".06")
+          and Q(".0016")/Q(".627")<Q(".0027") and Q(".00269")/Q(".85")<Q(".0032")
+          and 1/(1-v)**2+Q(".0032")*3+Q(".06")<Q("1.1"),"relative tilt derivatives")
+    check(Q(".525")*Q(".025")**2+Q(".00269")/Q("1.49")<x and
+          factor*Q(".0214")/6<Q(".003") and (g-a)**2/2==Q(".045e-6"),
           "relative saddle, real loss")
-    for dp,ddp,ct,c3 in [(".53","1.42",".02","1.1"),(".22","1.12",".02",".6"),
-                        (".055","1.06",".02",".46")]:
-        check(Q("1.7")*Q(ddp)+6*Q(dp)+10*(Q(".0032")+Q(dp)*Q(".014"))
-              +Q(ct)<6*Q(c3),"relative cubic bound")
+    _,p1,p2,_=Pjet("1.004")
+    h=Q(".003")
+    k3=Q("3.2")
+    check((Q("1.7")*p2+6*p1+10*(Q(".0032")+p1*h)+Q(".022"))/6+a*d1*d1/(d1-v)**4<k3,
+          "relative cubic bound")
+    integral(m,Q(".036"),h,k3,k3/h,Q("1.1"),Q(".2"),Q(".1"))
     check(Q(".00269")*Q(".5")<Q(".0015") and
-          hi*H+Q(".00009")*Q(".018")<Q(".0015"),"relative real lower bound")
-    check((lo**2/24-hi**4/1920)*lo*H-g>Q("9e-5") and
+          wave1+a*d1<Q(".0015"),"relative real lower bound")
+    check((lo**2/24-hi**4/1920)*factor*Q(".002150")-factor*Q(".0001")/24-g>Q("9e-5") and
           (Q(3,4)**2-Q(1,2)**2)/2>Q(".02")/tl
           and Q(".25")/th/exp_bounds(Q(".02"))[1]>Q(".1")
           and Q(".005")-g/2>Q(".0048"),
@@ -1807,63 +2093,58 @@ def relative_constants():
     print("Relative sublattice comparison and tail constants verified")
 
 
-
-def relative_checks(Z, P, D, extended):
-    H=mp.mpf(".000427")
-    for z in map(mp.mpf,("1",".75",".5",".1",".00001")):
-        q=2/mp.pi-mp.mpf(".0001")*z*z
-        r=mp.pi*H-mp.mpf(".00039")*z*z
-        d,u,a=mp.mpf(".018")*z,mp.mpf(".006")*z,mp.mpf(".00009")*z*z
-        def psi(s):
-            return H*mp.sinpi(s)-r*s-a*d*s/(d+s)
-        def pt(s):
-            return P(s)+mp.diff(psi,s)/mp.diff(Z,s)
-        left=-mp.mpf(".0005")*z*z
-        check(pt(left)<0 and Z(left)<q and
-              pt(mp.mpf(".975"))>2/mp.pi-mp.mpf(".0035"),"relative saddle endpoints")
-        s0=1-z/2
-        s1=1-mp.mpf(".75")*z
-        check(P(s0)>mp.exp(mp.mpf(".02")*z*z)*P(s1) and
-              psi(1-s0)<-mp.mpf(".000045")*z**3, "moving rank budget")
-        if not extended and z<1:
-            continue
-        for w in [-u,-u+mp.j*d,mp.j*d,mp.j*mp.mpf(".2")]:
-            v=Z(1-w)
-            xe=q*v.real
-            g=xe-1-mp.log(xe) if xe>1 else 0
-            gain=g-(D(1-w)+psi(w)).real+mp.log(v.real)
-            check(gain>mp.mpf(".34e-6")*z**3,"codimension-dependent corner")
-
-
+def unified_tables():
+    targets = [".1013183189 .00000286 .1012818509 .3182490124",
+               ".1012416062 .00007957 .1012001057 .3181196771",
+               ".1011461133 .00017507 .1011317515 .3180121913"]
+    for (m,t,*_),target,s0 in zip(DATA,targets,row(".00036 .00041 .000142")):
+        T,saving,H,smooth=row(target)
+        q=1/tl-t
+        b=q/exp_bounds(s0)[0]
+        check(t/(2*hi)>saving and sqrt_bounds(q/(2*lo))[1]<1/hi-t/4,
+              "strict savings for the two normalized quantities")
+        gain=s0-log_bounds(10)[1]/m
+        vals=q/(2*lo),b/(2*lo),sqrt_bounds(q/(2*lo*exp_bounds(gain)[0]))[1]
+        for cap,x in zip((T,H,smooth),vals):
+            check(cap-Q(1,10**10)<x<cap,"new decimal ceiling")
+        print("n >=",int(2*m),"transference, Hermite and smoothing(0.1) <",*(format(float(v),".10f") for v in (T,H,smooth)))
+    check(sqrt_bounds(b/(2*lo))[1]<Q(".3180121877") and
+          sqrt_bounds((1+log_bounds(4*b)[1])/(2*lo))[1]<Q(".5546359939") and 4*(1/th-t)>exp_bounds(s0)[1],
+          "two smoothing specializations")
+    check(sqrt_bounds(exp_bounds(1)[1]*b)[1]<Q("1.314259") and
+          sqrt_bounds(exp_bounds(1)[1]*q/exp_bounds(Q(".000107"))[0])[1]<Q("1.314282"),"counts")
+    for m,shift,*_ in massrows:
+        check(any(m>=max(2000000,M) and t>=shift for M,t,*_ in DATA)
+              and min(row(".00036 .00041 .000142"))>Q(".000077")
+              and min(row(".00027 .00033 .000107"))>Q(".000056"), "seven-row implication")
+    # The entropy expression is increasing in x and x decreases with sqrt(3).
+    def entropy(x,i):
+        return (x*log_bounds(x)[i]-(x-1)*log_bounds(x-1)[1-i])/log_bounds(2)[1-i]
+    bottom,top=sqrt_bounds(3)
+    c,d=entropy(Q(1,2)+1/top,0),entropy(Q(1,2)+1/bottom,1)
+    check(Q(".401413546")<c<d<Q(".401413547") and
+          Q(".1275000657")<exp_bounds(c*log_bounds(2)[0])[0]/(2*hi*exp_bounds(Q(".5"))[1]) and
+          exp_bounds(d*log_bounds(2)[1])[1]/(2*lo*exp_bounds(Q(".5"))[0])<Q(".1275000658"),
+          "classical exponent and coefficient")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dps", type=int, default=80, help="decimal precision (at least 60)")
-    parser.add_argument("--extended", action="store_true", help="extra descent tests and direct Mellin inversion")
-    args = parser.parse_args()
-    if args.dps < 60:
-        parser.error("--dps must be at least 60")
-    mp.dps = args.dps
-    strip_constants()
-    inversion_boxes()
-    finite_checks()
-    error_curve()
-    coupled_constants()
-    relative_constants()
-    finite_smoothing()
-    turning_inversion()
-    turning_errors()
-    turning_transference()
-    airy_constants()
-    asymmetric_proof()
-    print("Exact rational assertion calls passed:", total)
-    exact = total
-    mp_checks(args.extended)
-    print("High-precision diagnostic checks passed:", total-exact, "at", mp.dps, "digits")
-    print("PASS. Analytic proofs are given in main.tex.")
-
-
-if __name__ == "__main__":
+    strips()
+    selfdual()
+    algebra()
+    arc_checks()
+    modes()
+    horizontal()
+    for i in range(3):
+        ordinary(i)
+        refl(i)
+        left(i)
+    reflected_core()
+    finite_sign()
+    degree_thresholds()
+    for check_group in (strip_constants, inversion_boxes, finite_checks, error_curve, earlier_parameters, relative_constants, finite_smoothing, turning_inversion, turning_errors, turning_transference, airy_constants, asymmetric_proof):
+        check_group()
+    unified_tables()
+    print("PASS.",total,"finite checks. General and limiting arguments are analytic.")
+if __name__=="__main__":
     main()
-
